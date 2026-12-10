@@ -195,6 +195,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noPriceHistory => '暫無歷史價格數據';
 
   @override
+  String get priceRange1Month => '1個月';
+
+  @override
+  String get priceRange3Months => '3個月';
+
+  @override
+  String get priceRange1Year => '1年';
+
+  @override
+  String get priceRangeAll => '全部';
+
+  @override
   String get recordMatchTitle => '紀錄對戰結果';
 
   @override

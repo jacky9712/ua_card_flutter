@@ -2,32 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:translator/translator.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart'; // 🔥 必加：用於日期格式化
-import 'package:supabase_flutter/supabase_flutter.dart'; // 🔥 必加：抓取歷史數據
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../models/ua_card.dart';
 import '../l10n/l10n_ext.dart';
+import '../repositories/price_history_repository.dart';
+import '../repositories/providers.dart';
+import '../theme/app_theme.dart';
 
-class CardDetailDialog extends StatefulWidget {
+/// 價格圖的時間範圍；days 為 null 代表全部。
+enum PriceRange {
+  month1(30),
+  month3(90),
+  year1(365),
+  all(null);
+
+  final int? days;
+  const PriceRange(this.days);
+}
+
+/// 只留 [range] 內的點（以 [now] 的日期往回算）。
+List<PricePoint> filterPriceRange(List<PricePoint> points, PriceRange range, DateTime now) {
+  final days = range.days;
+  if (days == null) return points;
+  final cutoff = DateTime(now.year, now.month, now.day).subtract(Duration(days: days));
+  return points.where((p) => !p.date.isBefore(cutoff)).toList();
+}
+
+class CardDetailDialog extends ConsumerStatefulWidget {
   final UACard card;
 
   const CardDetailDialog({super.key, required this.card});
 
   @override
-  State<CardDetailDialog> createState() => _CardDetailDialogState();
+  ConsumerState<CardDetailDialog> createState() => _CardDetailDialogState();
 }
 
-class _CardDetailDialogState extends State<CardDetailDialog> {
+class _CardDetailDialogState extends ConsumerState<CardDetailDialog> {
   final _translator = GoogleTranslator();
-  final _supabase = Supabase.instance.client;
 
   bool _isTranslating = false;
   bool _showTranslation = false;
   String? _translatedEffect;
   String? _translatedTrigger;
 
-  // 🔥 歷史價格相關狀態
-  List<Map<String, dynamic>> _priceHistory = [];
+  // 歷史價格：一天一點，由舊到新
+  List<PricePoint> _priceHistory = [];
   bool _isLoadingHistory = true;
+  PriceRange _priceRange = PriceRange.all;
 
   @override
   void initState() {
@@ -35,19 +57,17 @@ class _CardDetailDialogState extends State<CardDetailDialog> {
     _fetchPriceHistory(); // 🔥 Dialog 一打開就開始抓價格歷史
   }
 
-  // 🔥 抓取歷史價格邏輯
   Future<void> _fetchPriceHistory() async {
+    final cardId = widget.card.id;
+    if (cardId == null) {
+      _isLoadingHistory = false;
+      return;
+    }
     try {
-      final response = await _supabase
-          .from('price_history')
-          .select('price_jpy, created_at')
-          .eq('card_id', widget.card.id as Object) // 這裡確保 id 型別對齊 SQL
-          .order('created_at', ascending: true)
-          .limit(20);
-
+      final points = await ref.read(priceHistoryRepositoryProvider).fetchDailyPrices(cardId);
       if (!mounted) return;
       setState(() {
-        _priceHistory = List<Map<String, dynamic>>.from(response);
+        _priceHistory = points;
         _isLoadingHistory = false;
       });
     } catch (e) {
@@ -174,22 +194,29 @@ class _CardDetailDialogState extends State<CardDetailDialog> {
                       const SizedBox(height: 16),
                     ],
 
-                    // 📈 價格趨勢區 (放在這裡！)
+                    // 📈 價格趨勢區：標題 → 最新價/漲跌 → 範圍切換 → 圖表，各自一行，窄螢幕才不會擠
                     const Divider(),
                     Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
                       child: Row(
                         children: [
-                          Icon(Icons.trending_up, color: Colors.amber, size: 20),
-                          SizedBox(width: 8),
-                          Text(context.l10n.priceTrend, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          const Icon(Icons.trending_up, color: AppColors.amber, size: 20),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(context.l10n.priceTrend, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          ),
                         ],
                       ),
                     ),
-
+                    if (!_isLoadingHistory && _priceHistory.isNotEmpty) ...[
+                      _buildPriceSummary(_visibleHistory),
+                      const SizedBox(height: 8),
+                      _buildRangeSelector(),
+                      const SizedBox(height: 4),
+                    ],
                     _isLoadingHistory
                         ? const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()))
-                        : _buildPriceChart(_priceHistory),
+                        : _buildPriceChart(_visibleHistory),
 
                     const SizedBox(height: 20),
                   ],
@@ -202,82 +229,165 @@ class _CardDetailDialogState extends State<CardDetailDialog> {
     );
   }
 
-  // --- 實作像右圖那樣的詳細價格歷史圖表 ---
-  Widget _buildPriceChart(List<Map<String, dynamic>> history) {
+  List<PricePoint> get _visibleHistory => filterPriceRange(_priceHistory, _priceRange, DateTime.now());
+
+  Widget _buildRangeSelector() {
+    final l10n = context.l10n;
+    String label(PriceRange r) => switch (r) {
+          PriceRange.month1 => l10n.priceRange1Month,
+          PriceRange.month3 => l10n.priceRange3Months,
+          PriceRange.year1 => l10n.priceRange1Year,
+          PriceRange.all => l10n.priceRangeAll,
+        };
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final r in PriceRange.values)
+          ChoiceChip(
+            label: Text(label(r), style: const TextStyle(fontSize: 12)),
+            showCheckmark: false, // 打勾會把選中的 chip 撐寬，四個排一行時會跳動
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            selectedColor: AppColors.amberTint,
+            selected: _priceRange == r,
+            onSelected: (_) => setState(() => _priceRange = r),
+          ),
+      ],
+    );
+  }
+
+  // 最新價 + 所選區間漲跌（台灣習慣：紅漲綠跌）
+  Widget _buildPriceSummary(List<PricePoint> history) {
+    if (history.isEmpty) return const SizedBox.shrink();
+    final yen = NumberFormat.decimalPattern();
+    final latest = history.last.priceJpy;
+    final first = history.first.priceJpy;
+    final diff = latest - first;
+    final children = <Widget>[
+      Text('¥${yen.format(latest)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: AppColors.priceText)),
+    ];
+    if (history.length > 1) {
+      final color = diff > 0 ? AppColors.cardRed : (diff < 0 ? AppColors.cardGreen : Colors.grey);
+      final arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '－');
+      final pct = first == 0 ? '' : ' (${(diff / first * 100).toStringAsFixed(1)}%)';
+      children.add(
+        Text('$arrow ${yen.format(diff.abs())}$pct', style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.bold)),
+      );
+    }
+    // Wrap：價格很高、百分比很長時自動換到下一行，不會溢出
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: children,
+    );
+  }
+
+  // X 軸用「距離第一天的天數」，沒抓到價格的日子不會被擠掉，間距才是真實時間
+  Widget _buildPriceChart(List<PricePoint> history) {
     if (history.isEmpty) {
       return SizedBox(
         height: 150,
-        child: Center(child: Text(context.l10n.noPriceHistory, style: TextStyle(color: Colors.grey))),
+        child: Center(child: Text(context.l10n.noPriceHistory, style: const TextStyle(color: Colors.grey))),
       );
     }
 
-    List<FlSpot> spots = history.asMap().entries.map((e) {
-      return FlSpot(e.key.toDouble(), (e.value['price_jpy'] as num).toDouble());
-    }).toList();
+    final origin = history.first.date;
+    double dayOf(DateTime d) => d.difference(origin).inHours / 24.0;
+    final spots = [for (final p in history) FlSpot(dayOf(p.date).roundToDouble(), p.priceJpy.toDouble())];
 
-    double minPrice = spots.map((s) => s.y).reduce((a, b) => a < b ? a : b);
-    double maxPrice = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
-    double rangePadding = (maxPrice - minPrice) < 10 ? 10 : (maxPrice - minPrice) * 0.2;
+    final minPrice = spots.map((s) => s.y).reduce((a, b) => a < b ? a : b);
+    final maxPrice = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+    final rangePadding = (maxPrice - minPrice) < 10 ? 10.0 : (maxPrice - minPrice) * 0.2;
+
+    // 只有一個點時讓它落在中間，不然 minX == maxX 會畫不出來
+    final spanDays = spots.last.x;
+    final minX = spanDays == 0 ? -1.0 : 0.0;
+    final maxX = spanDays == 0 ? 1.0 : spanDays;
+    // 日期標籤大約 4 個，平均分布
+    final labelInterval = spanDays <= 3 ? 1.0 : (spanDays / 3).ceilToDouble();
+    // 跨度超過半年時改標年月，不然 MM/dd 看不出是哪一年
+    final dateFmt = spanDays > 180 ? DateFormat('yy/MM') : DateFormat('MM/dd');
+    final tooltipFmt = DateFormat('yyyy/MM/dd');
+    final yen = NumberFormat.compact();
 
     return Container(
       height: 200,
       padding: const EdgeInsets.only(right: 16, top: 10),
       child: LineChart(
         LineChartData(
-          // --- 互動設定：滑過顯示價格 ---
+          minX: minX,
+          maxX: maxX,
+          minY: (minPrice - rangePadding).clamp(0, double.infinity),
+          maxY: maxPrice + rangePadding,
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
               tooltipBgColor: Colors.amber.shade800,
-              getTooltipItems: (touchedSpots) {
-                return touchedSpots.map((spot) {
-                  final dateStr = history[spot.x.toInt()]['created_at'];
-                  final date = DateTime.parse(dateStr);
-                  return LineTooltipItem(
-                    '${DateFormat('MM/dd').format(date)}\n¥${spot.y.toInt()}',
-                    const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  );
-                }).toList();
-              },
+              getTooltipItems: (touchedSpots) => touchedSpots.map((spot) {
+                final p = history[spot.spotIndex];
+                return LineTooltipItem(
+                  '${tooltipFmt.format(p.date)}\n¥${NumberFormat.decimalPattern().format(p.priceJpy)}',
+                  const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                );
+              }).toList(),
             ),
           ),
           gridData: const FlGridData(show: false),
           titlesData: FlTitlesData(
             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            // --- X 軸日期標籤：格式化日期 ---
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 44,
+                getTitlesWidget: (value, meta) {
+                  // 上下界是補出來的留白，不標
+                  if (value == meta.min || value == meta.max) return const SizedBox.shrink();
+                  return Text(
+                    yen.format(value),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  );
+                },
+              ),
+            ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
+                interval: labelInterval,
                 getTitlesWidget: (value, meta) {
-                  if (value % 5 != 0) return const SizedBox(); // 每 5 個點顯示一個標籤
-                  int index = value.toInt();
-                  if (index >= history.length || index < 0) return const SizedBox();
-                  final date = DateTime.parse(history[index]['created_at']);
-                  return Text(DateFormat('MM/dd').format(date), style: const TextStyle(fontSize: 10));
+                  if (value < 0 || value > spanDays) return const SizedBox.shrink();
+                  final date = origin.add(Duration(days: value.round()));
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(dateFmt.format(date), style: const TextStyle(fontSize: 10)),
+                  );
                 },
               ),
             ),
           ),
           borderData: FlBorderData(show: false),
-          // --- 數值範圍設定：動態調整 Y 軸，讓線條不要貼地 ---
-          minY: (minPrice - rangePadding).clamp(0, double.infinity),
-          maxY: maxPrice + rangePadding,
-          // --- 線條設計：琥珀色、曲線、漸層填充 ---
           lineBarsData: [
             LineChartBarData(
               spots: spots,
-              isCurved: true, // 曲線平滑化
-              color: Colors.amber,
+              isCurved: true,
+              preventCurveOverShooting: true, // 曲線不要衝出實際最高/最低價
+              color: AppColors.amber,
               barWidth: 3,
               belowBarData: BarAreaData(
-                  show: true,
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.amber.withValues(alpha: 0.3), Colors.amber.withValues(alpha: 0)]
-                  )
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.amber.withValues(alpha: 0.3), AppColors.amber.withValues(alpha: 0)],
+                ),
               ),
-              dotData: const FlDotData(show: false), // 隱藏數據點，滑過才顯示
+              // 點少的時候把點畫出來，不然只有一兩天資料時看不出在哪
+              dotData: FlDotData(show: spots.length <= 7),
             ),
           ],
         ),

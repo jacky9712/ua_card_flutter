@@ -196,6 +196,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noPriceHistory => '価格履歴がありません';
 
   @override
+  String get priceRange1Month => '1ヶ月';
+
+  @override
+  String get priceRange3Months => '3ヶ月';
+
+  @override
+  String get priceRange1Year => '1年';
+
+  @override
+  String get priceRangeAll => '全期間';
+
+  @override
   String get recordMatchTitle => '対戦結果を記録';
 
   @override
