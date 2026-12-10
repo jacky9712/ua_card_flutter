@@ -1760,6 +1760,42 @@ abstract class AppLocalizations {
   /// **'產生分享代碼太頻繁了，請一小時後再試'**
   String get errShareCodeRateLimited;
 
+  /// No description provided for @priceMoversTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'價格漲跌榜'**
+  String get priceMoversTitle;
+
+  /// No description provided for @priceGainers.
+  ///
+  /// In zh, this message translates to:
+  /// **'漲幅榜'**
+  String get priceGainers;
+
+  /// No description provided for @priceLosers.
+  ///
+  /// In zh, this message translates to:
+  /// **'跌幅榜'**
+  String get priceLosers;
+
+  /// No description provided for @pricePeriodDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天'**
+  String pricePeriodDays(int days);
+
+  /// No description provided for @noPriceMovers.
+  ///
+  /// In zh, this message translates to:
+  /// **'這段期間沒有價格變動'**
+  String get noPriceMovers;
+
+  /// No description provided for @errLoadPriceMoversFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'載入價格漲跌榜失敗'**
+  String get errLoadPriceMoversFailed;
+
   /// 錯誤訊息後面接原始例外內容（技術細節，不翻譯）
   ///
   /// In zh, this message translates to:

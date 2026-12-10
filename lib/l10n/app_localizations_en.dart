@@ -921,6 +921,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many share codes generated. Please try again in an hour.';
 
   @override
+  String get priceMoversTitle => 'Price Movers';
+
+  @override
+  String get priceGainers => 'Top Gainers';
+
+  @override
+  String get priceLosers => 'Top Losers';
+
+  @override
+  String pricePeriodDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get noPriceMovers => 'No price changes in this period';
+
+  @override
+  String get errLoadPriceMoversFailed => 'Failed to load price movers';
+
+  @override
   String errorWithDetail(String message, String detail) {
     return '$message: $detail';
   }

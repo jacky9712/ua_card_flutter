@@ -30,6 +30,7 @@ enum AppErrorCode {
   searchCardsFailed,
   createShareCodeFailed,
   shareCodeRateLimited,
+  loadPriceMoversFailed,
 }
 
 class AppError {
@@ -69,6 +70,7 @@ class AppError {
       AppErrorCode.searchCardsFailed => l10n.errSearchCardsFailed,
       AppErrorCode.createShareCodeFailed => l10n.errCreateShareCodeFailed,
       AppErrorCode.shareCodeRateLimited => l10n.errShareCodeRateLimited,
+      AppErrorCode.loadPriceMoversFailed => l10n.errLoadPriceMoversFailed,
     };
     return detail == null ? message : l10n.errorWithDetail(message, detail!);
   }

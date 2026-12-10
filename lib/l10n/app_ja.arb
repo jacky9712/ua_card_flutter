@@ -276,5 +276,11 @@
   "errLoadDeckCardsFailed": "デッキのカードリストの読み込みに失敗しました。しばらくしてからもう一度お試しください",
   "errCreateShareCodeFailed": "共有コードの発行に失敗しました",
   "errShareCodeRateLimited": "共有コードの発行回数が多すぎます。1時間後にもう一度お試しください",
+  "priceMoversTitle": "値動きランキング",
+  "priceGainers": "値上がり",
+  "priceLosers": "値下がり",
+  "pricePeriodDays": "{days}日間",
+  "noPriceMovers": "この期間に値動きはありません",
+  "errLoadPriceMoversFailed": "値動きランキングの読み込みに失敗しました",
   "errorWithDetail": "{message}: {detail}"
 }
