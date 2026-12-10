@@ -901,6 +901,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errShareCodeRateLimited => '產生分享代碼太頻繁了，請一小時後再試';
 
   @override
+  String get priceMoversTitle => '價格漲跌榜';
+
+  @override
+  String get priceGainers => '漲幅榜';
+
+  @override
+  String get priceLosers => '跌幅榜';
+
+  @override
+  String pricePeriodDays(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String get noPriceMovers => '這段期間沒有價格變動';
+
+  @override
+  String get errLoadPriceMoversFailed => '載入價格漲跌榜失敗';
+
+  @override
   String errorWithDetail(String message, String detail) {
     return '$message: $detail';
   }

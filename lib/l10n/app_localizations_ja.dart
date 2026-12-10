@@ -905,6 +905,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errShareCodeRateLimited => '共有コードの発行回数が多すぎます。1時間後にもう一度お試しください';
 
   @override
+  String get priceMoversTitle => '値動きランキング';
+
+  @override
+  String get priceGainers => '値上がり';
+
+  @override
+  String get priceLosers => '値下がり';
+
+  @override
+  String pricePeriodDays(int days) {
+    return '$days日間';
+  }
+
+  @override
+  String get noPriceMovers => 'この期間に値動きはありません';
+
+  @override
+  String get errLoadPriceMoversFailed => '値動きランキングの読み込みに失敗しました';
+
+  @override
   String errorWithDetail(String message, String detail) {
     return '$message: $detail';
   }

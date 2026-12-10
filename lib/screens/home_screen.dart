@@ -11,6 +11,7 @@ import 'login_screen.dart';
 import 'location_hub_screen.dart';
 import 'match_records_screen.dart';
 import 'meta_environment_screen.dart';
+import 'price_movers_screen.dart';
 import 'profile_setup_dialog.dart';
 import 'my_qr_code_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -180,6 +181,7 @@ class HomeScreen extends ConsumerWidget {
                 _buildBanner(context),
                 _buildQuickActions(context),
                 _buildHomeMetaPreview(context, ref, metaState),
+                _buildPriceMoversLink(context),
                 const SizedBox(height: 100),
               ],
             ),
@@ -230,7 +232,12 @@ class HomeScreen extends ConsumerWidget {
                             SizedBox(
                               key: const Key('homeWideSidebar'),
                               width: 340,
-                              child: _buildHomeMetaPreview(context, ref, metaState),
+                              child: Column(
+                                children: [
+                                  _buildHomeMetaPreview(context, ref, metaState),
+                                  _buildPriceMoversLink(context),
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -598,6 +605,30 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // 價格漲跌榜入口：快捷入口剛好排滿 3x2，不再塞第 7 個，改放在對戰環境預覽下面
+  Widget _buildPriceMoversLink(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.surfaceHigh),
+        ),
+        child: ListTile(
+          key: const Key('homePriceMoversLink'),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          leading: const Icon(Icons.show_chart, color: AppColors.gold),
+          title: Text(l10n.priceMoversTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          subtitle: Text('${l10n.priceGainers} / ${l10n.priceLosers}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const PriceMoversScreen())),
+        ),
       ),
     );
   }

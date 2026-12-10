@@ -132,7 +132,7 @@ void expectMobileLayout(WidgetTester tester) {
   expect(delegate.crossAxisCount, 3);
   expect(delegate.childAspectRatio, 0.95);
 
-  // 由上而下的順序：頁首、搜尋列、橫幅、快捷入口、對戰環境預覽（標題列、內容）。
+  // 由上而下的順序：頁首、搜尋列、橫幅、快捷入口、對戰環境預覽（標題列、內容）、價格漲跌榜入口。
   final finders = [
     find.text('UA DECK'),
     find.byType(TextField),
@@ -140,6 +140,7 @@ void expectMobileLayout(WidgetTester tester) {
     find.byType(GridView),
     find.text('查看更多 >'),
     find.text('測試系列'),
+    find.byKey(const Key('homePriceMoversLink')),
   ];
   final tops = finders.map((finder) => tester.getTopLeft(finder).dy).toList();
   for (var i = 1; i < tops.length; i++) {
@@ -174,6 +175,7 @@ void expectWideLayout(WidgetTester tester) {
   expect(find.text('上位卡組'), findsNothing);
   expect(textIn(_sidebar, '查看更多 >'), findsOneWidget);
   expect(textIn(_sidebar, '測試系列'), findsOneWidget);
+  expect(find.descendant(of: find.byKey(_sidebar), matching: find.byKey(const Key('homePriceMoversLink'))), findsOneWidget);
 
   expect(tester.getTopLeft(find.byKey(_sidebar)).dx, greaterThanOrEqualTo(tester.getTopRight(find.byKey(_main)).dx));
   expect(tester.getBottomLeft(find.byKey(_topNav)).dy, lessThanOrEqualTo(tester.getTopLeft(find.byKey(_main)).dy));

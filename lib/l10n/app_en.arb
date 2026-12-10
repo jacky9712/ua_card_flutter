@@ -276,5 +276,11 @@
   "errLoadDeckCardsFailed": "Failed to load the deck's card list. Please try again later.",
   "errCreateShareCodeFailed": "Failed to generate share code",
   "errShareCodeRateLimited": "Too many share codes generated. Please try again in an hour.",
+  "priceMoversTitle": "Price Movers",
+  "priceGainers": "Top Gainers",
+  "priceLosers": "Top Losers",
+  "pricePeriodDays": "{days} days",
+  "noPriceMovers": "No price changes in this period",
+  "errLoadPriceMoversFailed": "Failed to load price movers",
   "errorWithDetail": "{message}: {detail}"
 }

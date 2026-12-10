@@ -35,6 +35,10 @@ class AppColors {
   // 主要行動按鈕（儲存牌組）
   static const actionRed = Color(0xFFE53935);
 
+  // 價格漲跌榜（台灣習慣紅漲綠跌）
+  static const priceUp = Color(0xFFE53935);
+  static const priceDown = Color(0xFF43A047);
+
   /// 卡片顏色字串（RED/BLUE/GREEN/YELLOW/PURPLE，不分大小寫）→ 色碼；
   /// null 或不認得的字串回傳 [cardUnknown]。
   static Color cardColor(String? color) => switch (color?.toUpperCase()) {

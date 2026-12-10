@@ -14,6 +14,7 @@ import 'meetup_repository.dart';
 import 'live_location_repository.dart';
 import 'deck_share_code_repository.dart';
 import 'price_history_repository.dart';
+import 'price_mover_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => SupabaseAuthRepository());
 final cardRepositoryProvider = Provider<CardRepository>((ref) => SupabaseCardRepository());
@@ -30,3 +31,4 @@ final meetupRepositoryProvider = Provider<MeetupRepository>((ref) => SupabaseMee
 final liveLocationRepositoryProvider = Provider<LiveLocationRepository>((ref) => SupabaseLiveLocationRepository());
 final deckShareCodeRepositoryProvider = Provider<DeckShareCodeRepository>((ref) => SupabaseDeckShareCodeRepository());
 final priceHistoryRepositoryProvider = Provider<PriceHistoryRepository>((ref) => SupabasePriceHistoryRepository());
+final priceMoverRepositoryProvider = Provider<PriceMoverRepository>((ref) => SupabasePriceMoverRepository());
