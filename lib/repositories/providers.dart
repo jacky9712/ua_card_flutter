@@ -13,6 +13,7 @@ import 'match_record_repository.dart';
 import 'meetup_repository.dart';
 import 'live_location_repository.dart';
 import 'deck_share_code_repository.dart';
+import 'price_history_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => SupabaseAuthRepository());
 final cardRepositoryProvider = Provider<CardRepository>((ref) => SupabaseCardRepository());
@@ -28,3 +29,4 @@ final matchRecordRepositoryProvider = Provider<MatchRecordRepository>((ref) => S
 final meetupRepositoryProvider = Provider<MeetupRepository>((ref) => SupabaseMeetupRepository());
 final liveLocationRepositoryProvider = Provider<LiveLocationRepository>((ref) => SupabaseLiveLocationRepository());
 final deckShareCodeRepositoryProvider = Provider<DeckShareCodeRepository>((ref) => SupabaseDeckShareCodeRepository());
+final priceHistoryRepositoryProvider = Provider<PriceHistoryRepository>((ref) => SupabasePriceHistoryRepository());

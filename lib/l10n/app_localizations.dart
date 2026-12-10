@@ -460,6 +460,30 @@ abstract class AppLocalizations {
   /// **'暫無歷史價格數據'**
   String get noPriceHistory;
 
+  /// No description provided for @priceRange1Month.
+  ///
+  /// In zh, this message translates to:
+  /// **'1個月'**
+  String get priceRange1Month;
+
+  /// No description provided for @priceRange3Months.
+  ///
+  /// In zh, this message translates to:
+  /// **'3個月'**
+  String get priceRange3Months;
+
+  /// No description provided for @priceRange1Year.
+  ///
+  /// In zh, this message translates to:
+  /// **'1年'**
+  String get priceRange1Year;
+
+  /// No description provided for @priceRangeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get priceRangeAll;
+
   /// No description provided for @recordMatchTitle.
   ///
   /// In zh, this message translates to:

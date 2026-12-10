@@ -196,6 +196,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noPriceHistory => 'No price history';
 
   @override
+  String get priceRange1Month => '1M';
+
+  @override
+  String get priceRange3Months => '3M';
+
+  @override
+  String get priceRange1Year => '1Y';
+
+  @override
+  String get priceRangeAll => 'All';
+
+  @override
   String get recordMatchTitle => 'Record Match';
 
   @override
