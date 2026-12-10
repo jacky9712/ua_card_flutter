@@ -58,11 +58,18 @@ class PriceMoversScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              // 切期間時舊清單留著，只在上方顯示細進度條
+              SizedBox(
+                height: 2,
+                child: state.isLoading && (state.gainers.isNotEmpty || state.losers.isNotEmpty)
+                    ? const LinearProgressIndicator(color: AppColors.gold, backgroundColor: Colors.transparent)
+                    : null,
+              ),
               Expanded(
                 child: TabBarView(
                   children: [
-                    _MoverList(state: state, movers: state.gainers, onRetry: () => notifier.load(state.days)),
-                    _MoverList(state: state, movers: state.losers, onRetry: () => notifier.load(state.days)),
+                    _MoverList(state: state, movers: state.gainers, onRetry: () => notifier.load(state.days, force: true)),
+                    _MoverList(state: state, movers: state.losers, onRetry: () => notifier.load(state.days, force: true)),
                   ],
                 ),
               ),

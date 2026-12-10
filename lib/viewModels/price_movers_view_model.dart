@@ -26,6 +26,8 @@ class PriceMoversState {
 class PriceMoversViewModel extends Notifier<PriceMoversState> {
   // 期間切很快時，只採用最後一次請求的結果
   int _requestId = 0;
+  // 已抓過的期間：切回來直接顯示，不再打一次 RPC（下拉重整才 force）
+  final _cache = <int, PriceMovers>{};
 
   @override
   PriceMoversState build() {
@@ -34,18 +36,21 @@ class PriceMoversViewModel extends Notifier<PriceMoversState> {
     return const PriceMoversState();
   }
 
-  Future<void> load(int days) async {
+  Future<void> load(int days, {bool force = false}) async {
     final requestId = ++_requestId;
+    final cached = _cache[days];
+    if (cached != null && !force) {
+      state = PriceMoversState(days: days, gainers: cached.gainers, losers: cached.losers);
+      return;
+    }
+    // 載入中先留著目前的清單，畫面上方顯示細進度條，不要整頁變成轉圈
     state = PriceMoversState(days: days, gainers: state.gainers, losers: state.losers, isLoading: true);
     try {
-      final repo = ref.read(priceMoverRepositoryProvider);
-      // Future.wait 而不是 record 的 .wait：後者會把錯誤包成 ParallelWaitError，detail 不好讀
-      final [gainers, losers] = await Future.wait([
-        repo.fetchMovers(days: days, rising: true),
-        repo.fetchMovers(days: days, rising: false),
-      ]);
-      if (!ref.mounted || requestId != _requestId) return;
-      state = PriceMoversState(days: days, gainers: gainers, losers: losers);
+      final movers = await ref.read(priceMoverRepositoryProvider).fetchMovers(days: days);
+      if (!ref.mounted) return;
+      _cache[days] = movers;
+      if (requestId != _requestId) return;
+      state = PriceMoversState(days: days, gainers: movers.gainers, losers: movers.losers);
     } catch (e) {
       debugPrint('載入價格漲跌榜失敗: $e');
       if (!ref.mounted || requestId != _requestId) return;
