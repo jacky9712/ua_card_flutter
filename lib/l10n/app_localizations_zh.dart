@@ -812,6 +812,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errSaveOwnedCardsFailed => '持有張數沒有存成功';
 
   @override
+  String get collectionTitle => '我的收藏';
+
+  @override
+  String get collectionSubtitle => '登記有哪些卡、看總價';
+
+  @override
+  String get registerCards => '登記卡片';
+
+  @override
+  String get registerCardsHint => '按 ＋／－ 記錄你有幾張';
+
+  @override
+  String collectionTotals(int kinds, int copies) {
+    return '$kinds 種 · $copies 張';
+  }
+
+  @override
+  String collectionPrice(String price) {
+    return '估計 $price';
+  }
+
+  @override
+  String get collectionPriceHint => '以每個卡號最便宜的版本估算';
+
+  @override
+  String get collectionEmpty => '還沒有登記任何卡片';
+
+  @override
+  String ownedCopies(int count) {
+    return '有 $count';
+  }
+
+  @override
+  String get filterAllCards => '全部';
+
+  @override
+  String get filterOwned => '已有的';
+
+  @override
+  String get filterNotOwned => '還沒有的';
+
+  @override
+  String removedFromCollection(String name) {
+    return '已移除 $name';
+  }
+
+  @override
+  String get loadMoreCards => '繼續找';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier 資料：$date';
   }

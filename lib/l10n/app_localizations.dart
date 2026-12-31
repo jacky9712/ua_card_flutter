@@ -1594,6 +1594,90 @@ abstract class AppLocalizations {
   /// **'持有張數沒有存成功'**
   String get errSaveOwnedCardsFailed;
 
+  /// No description provided for @collectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的收藏'**
+  String get collectionTitle;
+
+  /// No description provided for @collectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登記有哪些卡、看總價'**
+  String get collectionSubtitle;
+
+  /// No description provided for @registerCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'登記卡片'**
+  String get registerCards;
+
+  /// No description provided for @registerCardsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 ＋／－ 記錄你有幾張'**
+  String get registerCardsHint;
+
+  /// No description provided for @collectionTotals.
+  ///
+  /// In zh, this message translates to:
+  /// **'{kinds} 種 · {copies} 張'**
+  String collectionTotals(int kinds, int copies);
+
+  /// No description provided for @collectionPrice.
+  ///
+  /// In zh, this message translates to:
+  /// **'估計 {price}'**
+  String collectionPrice(String price);
+
+  /// No description provided for @collectionPriceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'以每個卡號最便宜的版本估算'**
+  String get collectionPriceHint;
+
+  /// No description provided for @collectionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有登記任何卡片'**
+  String get collectionEmpty;
+
+  /// No description provided for @ownedCopies.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count}'**
+  String ownedCopies(int count);
+
+  /// No description provided for @filterAllCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get filterAllCards;
+
+  /// No description provided for @filterOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有的'**
+  String get filterOwned;
+
+  /// No description provided for @filterNotOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有的'**
+  String get filterNotOwned;
+
+  /// No description provided for @removedFromCollection.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除 {name}'**
+  String removedFromCollection(String name);
+
+  /// No description provided for @loadMoreCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續找'**
+  String get loadMoreCards;
+
   /// No description provided for @tierDataAsOf.
   ///
   /// In zh, this message translates to:

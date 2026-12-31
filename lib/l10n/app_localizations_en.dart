@@ -828,6 +828,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errSaveOwnedCardsFailed => 'Couldn\'t save your owned cards';
 
   @override
+  String get collectionTitle => 'My collection';
+
+  @override
+  String get collectionSubtitle => 'Record the cards you own and their value';
+
+  @override
+  String get registerCards => 'Add cards';
+
+  @override
+  String get registerCardsHint => 'Tap + / - to record how many you own';
+
+  @override
+  String collectionTotals(int kinds, int copies) {
+    return '$kinds cards · $copies copies';
+  }
+
+  @override
+  String collectionPrice(String price) {
+    return 'About $price';
+  }
+
+  @override
+  String get collectionPriceHint =>
+      'Based on the cheapest version of each card number';
+
+  @override
+  String get collectionEmpty => 'No cards recorded yet';
+
+  @override
+  String ownedCopies(int count) {
+    return 'Own $count';
+  }
+
+  @override
+  String get filterAllCards => 'All';
+
+  @override
+  String get filterOwned => 'Owned';
+
+  @override
+  String get filterNotOwned => 'Not owned';
+
+  @override
+  String removedFromCollection(String name) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get loadMoreCards => 'Keep looking';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier list as of $date';
   }
