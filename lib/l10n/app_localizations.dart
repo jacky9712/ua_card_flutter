@@ -1042,6 +1042,78 @@ abstract class AppLocalizations {
   /// **'未指定'**
   String get unspecifiedDeck;
 
+  /// No description provided for @opponentDeckOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'對手的牌組（選填）'**
+  String get opponentDeckOptional;
+
+  /// No description provided for @opponentDeckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇或輸入對手的牌組'**
+  String get opponentDeckHint;
+
+  /// No description provided for @opponentDeckSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋或直接輸入牌組名稱'**
+  String get opponentDeckSearchHint;
+
+  /// No description provided for @useTypedDeckName.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用「{name}」'**
+  String useTypedDeckName(String name);
+
+  /// No description provided for @turnOrderOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'先攻／後攻（選填）'**
+  String get turnOrderOptional;
+
+  /// No description provided for @goingFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'先攻'**
+  String get goingFirst;
+
+  /// No description provided for @goingSecond.
+  ///
+  /// In zh, this message translates to:
+  /// **'後攻'**
+  String get goingSecond;
+
+  /// No description provided for @matchTabByOpponentDeck.
+  ///
+  /// In zh, this message translates to:
+  /// **'依對手牌組'**
+  String get matchTabByOpponentDeck;
+
+  /// No description provided for @opponentDeck.
+  ///
+  /// In zh, this message translates to:
+  /// **'對手牌組'**
+  String get opponentDeck;
+
+  /// No description provided for @turnOrder.
+  ///
+  /// In zh, this message translates to:
+  /// **'先後攻'**
+  String get turnOrder;
+
+  /// No description provided for @deckMatchupsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」對上各牌組'**
+  String deckMatchupsTitle(String name);
+
+  /// No description provided for @clear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get clear;
+
   /// 戰績統計每列的勝-敗-和
   ///
   /// In zh, this message translates to:

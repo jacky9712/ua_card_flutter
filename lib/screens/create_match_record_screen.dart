@@ -9,6 +9,7 @@ import 'qr_scanner_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
 import '../utils/wide_web_layout.dart';
+import '../widgets/opponent_deck_picker.dart';
 import '../widgets/wide_web_content.dart';
 
 /// 記錄一場對戰的勝負。可以單獨從「戰績紀錄」畫面進來，也可以帶著
@@ -28,6 +29,8 @@ class _CreateMatchRecordScreenState extends ConsumerState<CreateMatchRecordScree
   int? _selectedDeckId;
   String? _selectedDeckName;
   String? _selectedTier;
+  String? _opponentDeckName;
+  bool? _wentFirst;
   String _result = 'win';
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _opponentNameController = TextEditingController();
@@ -48,6 +51,12 @@ class _CreateMatchRecordScreenState extends ConsumerState<CreateMatchRecordScree
   }
 
   bool _hasOpponent() => _selectedOpponentId != null || _opponentNameController.text.trim().isNotEmpty;
+
+  Future<void> _pickOpponentDeck() async {
+    final name = await showOpponentDeckPicker(context);
+    if (!mounted || name == null) return;
+    setState(() => _opponentDeckName = name);
+  }
 
   Future<void> _scanForOpponent() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const QrScannerScreen()));
@@ -179,6 +188,45 @@ class _CreateMatchRecordScreenState extends ConsumerState<CreateMatchRecordScree
             ),
             const SizedBox(height: 20),
 
+            Text(context.l10n.opponentDeckOptional, style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Material(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                dense: true,
+                title: Text(
+                  _opponentDeckName ?? context.l10n.opponentDeckHint,
+                  style: TextStyle(fontSize: 14, color: _opponentDeckName == null ? Colors.grey : null),
+                ),
+                trailing: _opponentDeckName == null
+                    ? const Icon(Icons.search, size: 18)
+                    : IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: context.l10n.clear,
+                        onPressed: () => setState(() => _opponentDeckName = null),
+                      ),
+                onTap: _pickOpponentDeck,
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            Text(context.l10n.turnOrderOptional, style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (value, label) in [(true, context.l10n.goingFirst), (false, context.l10n.goingSecond)])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _wentFirst == value,
+                    onSelected: (_) => setState(() => _wentFirst = _wentFirst == value ? null : value),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
             Text(context.l10n.result, style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             SegmentedButton<String>(
@@ -227,6 +275,8 @@ class _CreateMatchRecordScreenState extends ConsumerState<CreateMatchRecordScree
                               playerDeckId: _selectedDeckId,
                               deckNameSnapshot: _selectedDeckName,
                               deckTier: _selectedTier,
+                              opponentDeckName: _opponentDeckName,
+                              wentFirst: _wentFirst,
                               result: _result,
                               note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
                               meetupPostId: widget.initialMeetupPostId,
