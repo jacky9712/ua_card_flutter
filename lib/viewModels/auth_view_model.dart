@@ -71,6 +71,7 @@ class AuthViewModel extends Notifier<UserAuthState> {
       // 登出成功才清：登出失敗時人還是登入狀態，快取留著離線還能看。
       if (cachedUserId != null) {
         await ref.read(myDeckCacheStoreProvider).clearUser(cachedUserId);
+        await ref.read(ownedCardStoreProvider).clear(cachedUserId);
       }
       // 登出後立即建立新的匿名階段，確保 App 核心功能（本地組牌）不中斷
       await repo.signInAnonymously();

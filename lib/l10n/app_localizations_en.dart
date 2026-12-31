@@ -773,6 +773,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortByPriceHigh => 'Price: high to low';
 
   @override
+  String get sortByCompleteLow => 'Cheapest to complete';
+
+  @override
+  String get ownedCount => 'Copies I own';
+
+  @override
+  String get ownedCountHint =>
+      'All versions of the same card number count together';
+
+  @override
+  String get ownedDecrease => 'Remove one';
+
+  @override
+  String get ownedIncrease => 'Add one';
+
+  @override
+  String deckOwnedProgress(int owned, int total) {
+    return 'Own $owned/$total';
+  }
+
+  @override
+  String deckMissingCost(String price) {
+    return 'about $price to complete';
+  }
+
+  @override
+  String get deckComplete => 'Complete';
+
+  @override
+  String get onlyMissingCards => 'Missing only';
+
+  @override
+  String get ownWholeDeck => 'I own all of these';
+
+  @override
+  String ownWholeDeckDone(int count) {
+    return 'Added $count cards';
+  }
+
+  @override
+  String missingCopies(int count) {
+    return '-$count';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get errLoadOwnedCardsFailed =>
+      'Couldn\'t load your owned cards, so they can\'t be edited right now';
+
+  @override
+  String get errSaveOwnedCardsFailed => 'Couldn\'t save your owned cards';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier list as of $date';
   }

@@ -8,6 +8,8 @@ import 'package:ua_card_flutter/repositories/price_history_repository.dart';
 import 'package:ua_card_flutter/repositories/providers.dart';
 import 'package:ua_card_flutter/screens/card_detail_dialog.dart';
 
+import 'helpers/fake_owned_cards.dart';
+
 class _FakePriceHistoryRepository implements PriceHistoryRepository {
   final List<PricePoint> points;
   int? requestedCardId;
@@ -76,7 +78,7 @@ void main() {
     Future<_FakePriceHistoryRepository> pump(WidgetTester tester, List<PricePoint> points) async {
       final repo = _FakePriceHistoryRepository(points);
       await tester.pumpWidget(ProviderScope(
-        overrides: [priceHistoryRepositoryProvider.overrideWithValue(repo)],
+        overrides: [priceHistoryRepositoryProvider.overrideWithValue(repo), authRepositoryProvider.overrideWithValue(FakeAuth()), ownedCardStoreProvider.overrideWithValue(FakeOwnedCardStore())],
         child: MaterialApp(
           locale: const Locale('zh'),
           supportedLocales: kSupportedLocales,

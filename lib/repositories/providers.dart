@@ -15,6 +15,8 @@ import 'live_location_repository.dart';
 import 'deck_share_code_repository.dart';
 import 'price_history_repository.dart';
 import 'price_mover_repository.dart';
+import 'owned_card_repository.dart';
+import 'owned_card_store.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => SupabaseAuthRepository());
 final cardRepositoryProvider = Provider<CardRepository>((ref) => SupabaseCardRepository());
@@ -32,3 +34,5 @@ final liveLocationRepositoryProvider = Provider<LiveLocationRepository>((ref) =>
 final deckShareCodeRepositoryProvider = Provider<DeckShareCodeRepository>((ref) => SupabaseDeckShareCodeRepository());
 final priceHistoryRepositoryProvider = Provider<PriceHistoryRepository>((ref) => SupabasePriceHistoryRepository());
 final priceMoverRepositoryProvider = Provider<PriceMoverRepository>((ref) => SupabasePriceMoverRepository());
+final ownedCardRepositoryProvider = Provider<OwnedCardRepository>((ref) => SupabaseOwnedCardRepository());
+final ownedCardStoreProvider = Provider<OwnedCardStore>((ref) => SharedPrefsOwnedCardStore());

@@ -759,6 +759,59 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortByPriceHigh => '價格高到低';
 
   @override
+  String get sortByCompleteLow => '補齊最便宜';
+
+  @override
+  String get ownedCount => '我有的張數';
+
+  @override
+  String get ownedCountHint => '同卡號的不同版本合併計算';
+
+  @override
+  String get ownedDecrease => '減少一張';
+
+  @override
+  String get ownedIncrease => '增加一張';
+
+  @override
+  String deckOwnedProgress(int owned, int total) {
+    return '已有 $owned/$total';
+  }
+
+  @override
+  String deckMissingCost(String price) {
+    return '補齊約 $price';
+  }
+
+  @override
+  String get deckComplete => '已齊';
+
+  @override
+  String get onlyMissingCards => '只看缺的';
+
+  @override
+  String get ownWholeDeck => '這副我都有';
+
+  @override
+  String ownWholeDeckDone(int count) {
+    return '已登記 $count 張';
+  }
+
+  @override
+  String missingCopies(int count) {
+    return '缺 $count';
+  }
+
+  @override
+  String get undo => '復原';
+
+  @override
+  String get errLoadOwnedCardsFailed => '載入持有卡片失敗，目前無法修改';
+
+  @override
+  String get errSaveOwnedCardsFailed => '持有張數沒有存成功';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier 資料：$date';
   }
