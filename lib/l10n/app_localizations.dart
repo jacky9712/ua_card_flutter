@@ -1504,6 +1504,96 @@ abstract class AppLocalizations {
   /// **'價格高到低'**
   String get sortByPriceHigh;
 
+  /// No description provided for @sortByCompleteLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'補齊最便宜'**
+  String get sortByCompleteLow;
+
+  /// No description provided for @ownedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'我有的張數'**
+  String get ownedCount;
+
+  /// No description provided for @ownedCountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同卡號的不同版本合併計算'**
+  String get ownedCountHint;
+
+  /// No description provided for @ownedDecrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'減少一張'**
+  String get ownedDecrease;
+
+  /// No description provided for @ownedIncrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'增加一張'**
+  String get ownedIncrease;
+
+  /// No description provided for @deckOwnedProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有 {owned}/{total}'**
+  String deckOwnedProgress(int owned, int total);
+
+  /// No description provided for @deckMissingCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'補齊約 {price}'**
+  String deckMissingCost(String price);
+
+  /// No description provided for @deckComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'已齊'**
+  String get deckComplete;
+
+  /// No description provided for @onlyMissingCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看缺的'**
+  String get onlyMissingCards;
+
+  /// No description provided for @ownWholeDeck.
+  ///
+  /// In zh, this message translates to:
+  /// **'這副我都有'**
+  String get ownWholeDeck;
+
+  /// No description provided for @ownWholeDeckDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已登記 {count} 張'**
+  String ownWholeDeckDone(int count);
+
+  /// No description provided for @missingCopies.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺 {count}'**
+  String missingCopies(int count);
+
+  /// No description provided for @undo.
+  ///
+  /// In zh, this message translates to:
+  /// **'復原'**
+  String get undo;
+
+  /// No description provided for @errLoadOwnedCardsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'載入持有卡片失敗，目前無法修改'**
+  String get errLoadOwnedCardsFailed;
+
+  /// No description provided for @errSaveOwnedCardsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'持有張數沒有存成功'**
+  String get errSaveOwnedCardsFailed;
+
   /// No description provided for @tierDataAsOf.
   ///
   /// In zh, this message translates to:

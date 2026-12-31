@@ -1,5 +1,6 @@
 import '../models/ua_card.dart';
 import '../utils/local_storage_helper.dart';
+import '../utils/owned_cards.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'card_columns.dart';
 
@@ -36,7 +37,7 @@ class MixedDeckRepository implements DeckRepository {
   Future<List<Map<String, dynamic>>> fetchRemoteDecks(String userId) async {
     final response = await _supabase
         .from('decks')
-        .select('*, series(name_zh, series_code), deck_cards(quantity, cards(latest_prices(price_jpy)))')
+        .select('*, series(name_zh, series_code), deck_cards(quantity, cards(card_number, latest_prices(price_jpy)))')
         .eq('user_id', userId)
         .order('created_at', ascending: false);
 
@@ -46,12 +47,17 @@ class MixedDeckRepository implements DeckRepository {
       final List<dynamic> deckCards = map['deck_cards'] ?? [];
 
       int totalPrice = 0;
+      final List<CardNeed> needs = [];
       for (final dc in deckCards) {
         final qty = (dc['quantity'] ?? 0) as int;
-        totalPrice += _extractPrice(dc['cards']) * qty;
+        final int price = _extractPrice(dc['cards']);
+        totalPrice += price * qty;
+        final String? cardNumber = dc['cards']?['card_number'];
+        if (cardNumber != null) needs.add((cardNumber: cardNumber, quantity: qty, price: price));
       }
 
       map['total_price'] = totalPrice;
+      map['card_needs'] = encodeCardNeeds(needs);
       map.remove('deck_cards');
       result.add(map);
     }

@@ -761,6 +761,59 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortByPriceHigh => '価格が高い順';
 
   @override
+  String get sortByCompleteLow => '補完が安い順';
+
+  @override
+  String get ownedCount => '持っている枚数';
+
+  @override
+  String get ownedCountHint => '同じカード番号の別バージョンは合算';
+
+  @override
+  String get ownedDecrease => '1枚減らす';
+
+  @override
+  String get ownedIncrease => '1枚増やす';
+
+  @override
+  String deckOwnedProgress(int owned, int total) {
+    return '所持 $owned/$total';
+  }
+
+  @override
+  String deckMissingCost(String price) {
+    return '補完 約$price';
+  }
+
+  @override
+  String get deckComplete => 'コンプリート';
+
+  @override
+  String get onlyMissingCards => '不足分のみ';
+
+  @override
+  String get ownWholeDeck => '全部持っている';
+
+  @override
+  String ownWholeDeckDone(int count) {
+    return '$count枚を登録しました';
+  }
+
+  @override
+  String missingCopies(int count) {
+    return '不足$count';
+  }
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
+  String get errLoadOwnedCardsFailed => '所持カードを読み込めず、現在は変更できません';
+
+  @override
+  String get errSaveOwnedCardsFailed => '所持枚数を保存できませんでした';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier表：$date 時点';
   }

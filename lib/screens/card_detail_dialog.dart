@@ -9,6 +9,7 @@ import '../l10n/l10n_ext.dart';
 import '../repositories/price_history_repository.dart';
 import '../repositories/providers.dart';
 import '../theme/app_theme.dart';
+import '../widgets/owned_cards_widgets.dart';
 
 /// 價格圖的時間範圍；days 為 null 代表全部。
 enum PriceRange {
@@ -166,6 +167,8 @@ class _CardDetailDialogState extends ConsumerState<CardDetailDialog> {
                     const SizedBox(height: 16),
                     Text(widget.card.name ?? context.l10n.unknownName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                     Text(widget.card.cardNumber, style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                    const Divider(height: 24),
+                    OwnedCardStepper(cardNumber: widget.card.cardNumber),
                     const Divider(height: 24),
 
                     Row(

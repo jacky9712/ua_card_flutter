@@ -5,6 +5,7 @@ import '../repositories/providers.dart';
 import 'auth_view_model.dart';
 import '../utils/app_error.dart';
 import '../utils/deck_qr_codec.dart';
+import '../utils/owned_cards.dart';
 
 class DeckState {
   final Map<int, int> deckMap;
@@ -160,6 +161,17 @@ class DeckViewModel extends Notifier<DeckState> {
     return total;
   }
 
+  /// 讓本機牌組也帶 card_needs，清單算持有張數時跟雲端牌組同一種格式。
+  List<List<Object>> _localDeckNeeds(Map<String, dynamic> deck) => encodeCardNeeds([
+        for (final item in (deck['cards'] ?? []) as List)
+          if (item['card_data']?['card_number'] != null)
+            (
+              cardNumber: item['card_data']['card_number'] as String,
+              quantity: (item['quantity'] ?? 0) as int,
+              price: ((item['card_data']['price'] ?? 0) as num).toInt(),
+            ),
+      ]);
+
   Future<void> fetchMyDecks() async {
     state = state.copyWith(isLoading: true);
     final deckRepo = ref.read(deckRepositoryProvider);
@@ -169,7 +181,7 @@ class DeckViewModel extends Notifier<DeckState> {
     try {
       final rawLocalDecks = await deckRepo.fetchLocalDecks();
       final localDecks = rawLocalDecks
-          .map((deck) => {...deck, 'total_price': _calculateLocalDeckPrice(deck)})
+          .map((deck) => {...deck, 'total_price': _calculateLocalDeckPrice(deck), 'card_needs': _localDeckNeeds(deck)})
           .toList();
       List<Map<String, dynamic>> remoteDecks = [];
       bool isOffline = false;

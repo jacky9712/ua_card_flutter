@@ -6,6 +6,7 @@ import '../viewModels/deck_view_model.dart';
 import 'deck_detail_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
+import '../widgets/owned_cards_widgets.dart';
 import '../widgets/wide_web_content.dart';
 
 class MyDecksScreen extends ConsumerStatefulWidget {
@@ -188,7 +189,13 @@ class _MyDecksScreenState extends ConsumerState<MyDecksScreen> {
                 ),
               ),
               title: Text(deck['name'] ?? context.l10n.unnamedDeck, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(isLocal ? context.l10n.savedOnDevice : context.l10n.syncedToCloud, style: const TextStyle(fontSize: 12)),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(isLocal ? context.l10n.savedOnDevice : context.l10n.syncedToCloud, style: const TextStyle(fontSize: 12)),
+                  DeckOwnershipLine(deck: deck),
+                ],
+              ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,

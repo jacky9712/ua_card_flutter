@@ -16,7 +16,11 @@ import '../viewModels/deck_share_code_view_model.dart';
 import 'deck_builder_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
+import '../utils/owned_cards.dart';
+import '../viewModels/owned_cards_view_model.dart';
+import '../widgets/owned_cards_widgets.dart';
 import '../widgets/wide_web_content.dart';
+import 'card_detail_dialog.dart';
 
 class DeckDetailScreen extends ConsumerStatefulWidget {
   final int? deckId; // 🔥 新增：牌組 ID，用於編輯模式
@@ -44,6 +48,7 @@ class DeckDetailScreen extends ConsumerStatefulWidget {
 
 class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
   late int _activeTabIndex; // 0: 圖像, 1: 文字/QR
+  bool _onlyMissing = false; // 卡圖只列出還缺的卡
 
   @override
   void initState() {
@@ -172,9 +177,15 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
           children: [
             _buildTabSelector(textColor),
 
-            _activeTabIndex == 0
-                ? _buildCardImageGrid(groupedCards)
-                : _buildTextAndQRSection(surfaceColor, textColor),
+            if (_activeTabIndex == 0) ...[
+              DeckOwnershipPanel(
+                cards: widget.cardsInDeck,
+                onlyMissing: _onlyMissing,
+                onOnlyMissingChanged: (value) => setState(() => _onlyMissing = value),
+              ),
+              _buildCardImageGrid(groupedCards),
+            ] else
+              _buildTextAndQRSection(surfaceColor, textColor),
 
             Padding(
               padding: const EdgeInsets.all(16.0),
@@ -379,6 +390,14 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
   Widget _buildCardImageGrid(
     Map<String, Map<String, dynamic>> groupedCards,
   ) {
+    final owned = ref.watch(ownedCardsViewModelProvider);
+    final missing = owned.hasData
+        ? ownershipOf(cardNeedsOfCards(widget.cardsInDeck), owned.quantities).missing
+        : const <String, int>{};
+    final items = [
+      for (final e in groupedCards.entries)
+        if (!_onlyMissing || missing.containsKey(e.key)) e.value,
+    ];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: GridView.builder(
@@ -390,50 +409,68 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
           crossAxisSpacing: 6,
           mainAxisSpacing: 6,
         ),
-        itemCount: groupedCards.length,
+        itemCount: items.length,
         itemBuilder: (context, index) {
-          final item = groupedCards.values.elementAt(index);
+          final item = items[index];
           final UACard card = item['card'];
           final int count = item['count'];
+          final int lack = missing[card.cardNumber] ?? 0;
 
-          return Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: CachedNetworkImage(
-                  imageUrl: card.imageUrl ?? '',
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey.shade900,
+          return GestureDetector(
+            onTap: () => showDialog(context: context, builder: (_) => CardDetailDialog(card: card)),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: CachedNetworkImage(
+                    imageUrl: card.imageUrl ?? '',
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey.shade900,
+                    ),
+                    errorWidget: (context, url, error) =>
+                        const Icon(Icons.broken_image, color: Colors.grey),
                   ),
-                  errorWidget: (context, url, error) =>
-                      const Icon(Icons.broken_image, color: Colors.grey),
                 ),
-              ),
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.white24, width: 0.5),
-                  ),
-                  child: Text(
-                    'x$count',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+                Positioned(
+                  bottom: 2,
+                  right: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: Colors.white24, width: 0.5),
+                    ),
+                    child: Text(
+                      'x$count',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+                // 一張都沒登記過的人不標，不然整副都是「缺」
+                if (lack > 0 && (_onlyMissing || owned.quantities.isNotEmpty))
+                  Positioned(
+                    top: 2,
+                    left: 2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(color: AppColors.actionRed, borderRadius: BorderRadius.circular(4)),
+                      child: Text(
+                        context.l10n.missingCopies(lack),
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),

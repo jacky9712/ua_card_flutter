@@ -9,6 +9,8 @@ import 'package:ua_card_flutter/repositories/deck_share_code_repository.dart';
 import 'package:ua_card_flutter/repositories/providers.dart';
 import 'package:ua_card_flutter/screens/deck_detail_screen.dart';
 
+import 'helpers/fake_owned_cards.dart';
+
 class _FakeDeckShareCodeRepository implements DeckShareCodeRepository {
   String? lastDeckString;
   bool fail = false;
@@ -50,7 +52,7 @@ void main() {
 
   Widget wrap({int initialTabIndex = 1}) {
     return ProviderScope(
-      overrides: [deckShareCodeRepositoryProvider.overrideWithValue(fake)],
+      overrides: [deckShareCodeRepositoryProvider.overrideWithValue(fake), authRepositoryProvider.overrideWithValue(FakeAuth()), ownedCardStoreProvider.overrideWithValue(FakeOwnedCardStore())],
       child: MaterialApp(
         locale: const Locale('zh'),
         supportedLocales: kSupportedLocales,

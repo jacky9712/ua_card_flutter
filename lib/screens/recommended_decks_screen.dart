@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../models/ua_card.dart';
 import '../viewModels/card_library_view_model.dart';
 import '../viewModels/deck_view_model.dart';
+import '../viewModels/owned_cards_view_model.dart';
 import '../viewModels/recommended_deck_view_model.dart';
 import 'deck_detail_screen.dart';
 import 'deck_builder_screen.dart';
@@ -13,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../utils/recommended_deck_query.dart';
 import '../utils/recommended_deck_tier_change.dart';
 import '../utils/wide_web_layout.dart';
+import '../widgets/owned_cards_widgets.dart';
 import '../widgets/wide_web_content.dart';
 
 class RecommendedDecksScreen extends ConsumerStatefulWidget {
@@ -268,6 +272,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
       RecommendedDeckSort.tier: context.l10n.sortByTier,
       RecommendedDeckSort.priceLow: context.l10n.sortByPriceLow,
       RecommendedDeckSort.priceHigh: context.l10n.sortByPriceHigh,
+      RecommendedDeckSort.completeLow: context.l10n.sortByCompleteLow,
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
@@ -323,6 +328,8 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
   Future<void> _onPullRefresh() async {
     setState(() => _pullRefreshing = true);
     try {
+      // 持有卡片自己更新，不讓下拉的轉圈等它
+      unawaited(ref.read(ownedCardsViewModelProvider.notifier).refresh());
       await ref.read(recommendedDeckViewModelProvider.notifier).fetchRecommendedDecks();
     } finally {
       if (mounted) setState(() => _pullRefreshing = false);
@@ -401,6 +408,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     final filteredDecks = sortRecommendedDecks(
       searchRecommendedDecks(_applyFilters(state.decks, mySeriesIds), _searchController.text),
       _sort,
+      ownedCards: ref.watch(ownedCardsViewModelProvider.select((s) => s.quantities)),
     );
 
     return Scaffold(
@@ -630,13 +638,20 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
           maxLines: wide ? 1 : null,
           overflow: wide ? TextOverflow.ellipsis : null,
         ),
-        subtitle: Text(
-          '$seriesName'
-          '${tierLabel.isNotEmpty ? ' · $tierLabel' : ''}'
-          '${winRate != null ? ' · ${context.l10n.winRateValue('$winRate')}' : ''}',
-          style: const TextStyle(fontSize: 12),
-          maxLines: wide ? 2 : null,
-          overflow: wide ? TextOverflow.ellipsis : null,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$seriesName'
+              '${tierLabel.isNotEmpty ? ' · $tierLabel' : ''}'
+              '${winRate != null ? ' · ${context.l10n.winRateValue('$winRate')}' : ''}',
+              style: const TextStyle(fontSize: 12),
+              // 寬版每格高度固定，留一行給持有狀況
+              maxLines: wide ? 1 : null,
+              overflow: wide ? TextOverflow.ellipsis : null,
+            ),
+            DeckOwnershipLine(deck: deck),
+          ],
         ),
         trailing: opening
             ? const SizedBox(

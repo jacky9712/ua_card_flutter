@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/ua_card.dart';
+import '../utils/owned_cards.dart';
 import 'card_columns.dart';
 
 abstract class RecommendedDeckRepository {
@@ -26,7 +27,7 @@ class SupabaseRecommendedDeckRepository implements RecommendedDeckRepository {
     final response = await _supabase
         .from('recommended_decks')
         .select(
-          '*, series(name_zh, series_code), recommended_deck_cards(quantity, cards(image_url, color, latest_prices(price_jpy)))',
+          '*, series(name_zh, series_code), recommended_deck_cards(quantity, cards(card_number, image_url, color, latest_prices(price_jpy)))',
         )
         // "Tier1" < "Tier1.5" < "Tier2" ... < "Tier6" 剛好是文字順序，可以直接排序；
         // 沒有 tier 的（例如熱門度來源）會排在最後，改用 win_rate 排序。
@@ -48,11 +49,14 @@ class SupabaseRecommendedDeckRepository implements RecommendedDeckRepository {
       // 牌組本身沒有獨立的顏色欄位，從內含的卡片顏色反推（可能雙色），
       // 給畫面的顏色篩選器用，用法跟複製到組牌編輯器時的顏色偵測一致。
       final Set<String> colors = {};
+      final List<CardNeed> needs = [];
       for (final dc in deckCards) {
         final qty = (dc['quantity'] ?? 0) as int;
         final int price = _extractPrice(dc['cards']);
         totalCount += qty;
         totalPrice += price * qty;
+        final String? cardNumber = dc['cards']?['card_number'];
+        if (cardNumber != null) needs.add((cardNumber: cardNumber, quantity: qty, price: price));
 
         final String? imageUrl = dc['cards']?['image_url'];
         if (imageUrl != null && imageUrl.isNotEmpty && price > coverPrice) {
@@ -68,6 +72,7 @@ class SupabaseRecommendedDeckRepository implements RecommendedDeckRepository {
       map['total_price'] = totalPrice;
       map['cover_image_url'] = coverImageUrl;
       map['colors'] = colors.toList();
+      map['card_needs'] = encodeCardNeeds(needs);
       map.remove('recommended_deck_cards');
       result.add(map);
     }
