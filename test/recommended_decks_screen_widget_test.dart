@@ -204,4 +204,67 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('recommendedDecksLoadingBar')), findsNothing);
   });
+
+  group('搜尋與排序', () {
+    setUp(() {
+      repo.result = [
+        {'id': 1, 'name': 'ベアトリス＆スバル', 'tier': 'Tier1', 'total_price': 5000, 'series': {'name_zh': 'Re:Zero', 'series_code': 'UA40BT'}},
+        {'id': 2, 'name': '恋次&ルキア', 'tier': 'Tier1', 'total_price': 0, 'series': {'name_zh': 'BLEACH', 'series_code': 'UA08BT'}},
+        {'id': 3, 'name': 'エミリア', 'tier': 'Tier2', 'total_price': 3000, 'series': {'name_zh': 'Re:Zero', 'series_code': 'UA40BT'}},
+      ];
+    });
+
+    List<String> shown(WidgetTester tester) =>
+        tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.title! as Text).data!).toList();
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pumpWidget(wrap(makeContainer()));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('用系列搜尋，清除後恢復全部；找不到時顯示提示', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 're:zero');
+      await tester.pump();
+      expect(shown(tester), ['ベアトリス＆スバル', 'エミリア']);
+
+      await tester.enterText(find.byType(TextField), '沒有這副');
+      await tester.pump();
+      expect(find.byType(ListTile), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      expect(shown(tester), hasLength(3));
+    });
+
+    testWidgets('依價格排序並跟搜尋一起套用', (tester) async {
+      await open(tester);
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('價格低到高'));
+      await tester.pumpAndSettle();
+      expect(shown(tester), ['エミリア', 'ベアトリス＆スバル', '恋次&ルキア']);
+
+      await tester.enterText(find.byType(TextField), 'UA40');
+      await tester.pump();
+      expect(shown(tester), ['エミリア', 'ベアトリス＆スバル']);
+    });
+
+    testWidgets('捲到下面後改排序，會回到最上面', (tester) async {
+      repo.result = [
+        for (var i = 1; i <= 40; i++) {'id': i, 'name': '牌組$i', 'total_price': i * 100},
+      ];
+      await open(tester);
+      await tester.drag(find.byType(ListView), const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      expect(find.text('牌組1'), findsNothing);
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('價格高到低'));
+      await tester.pumpAndSettle();
+      expect(shown(tester).first, '牌組40');
+    });
+  });
 }

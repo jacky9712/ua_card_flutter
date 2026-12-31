@@ -744,6 +744,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noRecommendedDecks => '目前尚無推薦牌組';
 
   @override
+  String get recommendedDeckSearchHint => '搜尋牌組名或系列...';
+
+  @override
+  String get sortTooltip => '排序方式';
+
+  @override
+  String get sortByTier => '依 Tier';
+
+  @override
+  String get sortByPriceLow => '價格低到高';
+
+  @override
+  String get sortByPriceHigh => '價格高到低';
+
+  @override
   String get noDecksMatchFilter => '沒有符合篩選條件的牌組';
 
   @override

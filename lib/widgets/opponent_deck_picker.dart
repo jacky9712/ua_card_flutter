@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
+import '../utils/recommended_deck_query.dart';
 import '../viewModels/recommended_deck_view_model.dart';
 
 /// 選對手的牌組：從上位牌組搜尋，名單上沒有的就直接用輸入的文字。
@@ -26,18 +27,11 @@ class _OpponentDeckPicker extends ConsumerStatefulWidget {
 class _OpponentDeckPickerState extends ConsumerState<_OpponentDeckPicker> {
   String _query = '';
 
-  bool _matches(Map<String, dynamic> deck, String query) {
-    final series = deck['series'];
-    return [deck['name'], series?['name_zh'], series?['series_code']]
-        .any((text) => text != null && text.toString().toLowerCase().contains(query));
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(recommendedDeckViewModelProvider);
     final typed = _query.trim();
-    final query = typed.toLowerCase();
-    final decks = query.isEmpty ? state.decks : state.decks.where((d) => _matches(d, query)).toList();
+    final decks = searchRecommendedDecks(state.decks, typed);
     final bool showTyped = typed.isNotEmpty && !decks.any((d) => d['name'] == typed);
 
     return SafeArea(
