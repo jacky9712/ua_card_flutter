@@ -773,6 +773,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortByPriceHigh => 'Price: high to low';
 
   @override
+  String tierDataAsOf(String date) {
+    return 'Tier list as of $date';
+  }
+
+  @override
+  String get tierChangeNew => 'New';
+
+  @override
+  String get tierChangeUp => 'Tier up';
+
+  @override
+  String get tierChangeDown => 'Tier down';
+
+  @override
   String get noDecksMatchFilter => 'No decks match these filters';
 
   @override

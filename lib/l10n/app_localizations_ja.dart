@@ -761,6 +761,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortByPriceHigh => '価格が高い順';
 
   @override
+  String tierDataAsOf(String date) {
+    return 'Tier表：$date 時点';
+  }
+
+  @override
+  String get tierChangeNew => '新登場';
+
+  @override
+  String get tierChangeUp => 'Tier上昇';
+
+  @override
+  String get tierChangeDown => 'Tier下降';
+
+  @override
   String get noDecksMatchFilter => '条件に合うデッキがありません';
 
   @override

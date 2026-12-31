@@ -1504,6 +1504,30 @@ abstract class AppLocalizations {
   /// **'價格高到低'**
   String get sortByPriceHigh;
 
+  /// No description provided for @tierDataAsOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tier 資料：{date}'**
+  String tierDataAsOf(String date);
+
+  /// No description provided for @tierChangeNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新進榜'**
+  String get tierChangeNew;
+
+  /// No description provided for @tierChangeUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tier 上升'**
+  String get tierChangeUp;
+
+  /// No description provided for @tierChangeDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tier 下降'**
+  String get tierChangeDown;
+
   /// No description provided for @noDecksMatchFilter.
   ///
   /// In zh, this message translates to:
