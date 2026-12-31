@@ -1474,6 +1474,36 @@ abstract class AppLocalizations {
   /// **'目前尚無推薦牌組'**
   String get noRecommendedDecks;
 
+  /// No description provided for @recommendedDeckSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋牌組名或系列...'**
+  String get recommendedDeckSearchHint;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序方式'**
+  String get sortTooltip;
+
+  /// No description provided for @sortByTier.
+  ///
+  /// In zh, this message translates to:
+  /// **'依 Tier'**
+  String get sortByTier;
+
+  /// No description provided for @sortByPriceLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'價格低到高'**
+  String get sortByPriceLow;
+
+  /// No description provided for @sortByPriceHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'價格高到低'**
+  String get sortByPriceHigh;
+
   /// No description provided for @noDecksMatchFilter.
   ///
   /// In zh, this message translates to:

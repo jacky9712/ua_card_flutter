@@ -758,6 +758,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noRecommendedDecks => 'No recommended decks yet';
 
   @override
+  String get recommendedDeckSearchHint => 'Search decks or series...';
+
+  @override
+  String get sortTooltip => 'Sort';
+
+  @override
+  String get sortByTier => 'By tier';
+
+  @override
+  String get sortByPriceLow => 'Price: low to high';
+
+  @override
+  String get sortByPriceHigh => 'Price: high to low';
+
+  @override
   String get noDecksMatchFilter => 'No decks match these filters';
 
   @override

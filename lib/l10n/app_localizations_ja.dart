@@ -746,6 +746,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noRecommendedDecks => 'おすすめデッキはまだありません';
 
   @override
+  String get recommendedDeckSearchHint => 'デッキ名・作品名で検索...';
+
+  @override
+  String get sortTooltip => '並び替え';
+
+  @override
+  String get sortByTier => 'Tier順';
+
+  @override
+  String get sortByPriceLow => '価格が安い順';
+
+  @override
+  String get sortByPriceHigh => '価格が高い順';
+
+  @override
   String get noDecksMatchFilter => '条件に合うデッキがありません';
 
   @override

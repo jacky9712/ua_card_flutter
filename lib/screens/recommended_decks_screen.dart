@@ -9,6 +9,7 @@ import 'deck_detail_screen.dart';
 import 'deck_builder_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
+import '../utils/recommended_deck_query.dart';
 import '../utils/wide_web_layout.dart';
 import '../widgets/wide_web_content.dart';
 
@@ -30,6 +31,23 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
   Set<String> _selectedColors = {};
   String? _selectedTier;
   bool _onlyMySeries = false;
+
+  // 搜尋文字直接讀 controller，跟篩選條件同時套用。
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  RecommendedDeckSort _sort = RecommendedDeckSort.tier;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 搜尋或排序改變後回到清單最上面，不然會停在捲到一半的位置、看不到第一筆。
+  void _backToTop() {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
 
   // 跟 deck_builder_screen.dart 用同一套顏色/標籤對照，維持全站一致。
   Map<String, String> get _colorLabels => {
@@ -243,6 +261,63 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     );
   }
 
+  Widget _buildSearchBar(BuildContext context) {
+    final sortLabels = {
+      RecommendedDeckSort.tier: context.l10n.sortByTier,
+      RecommendedDeckSort.priceLow: context.l10n.sortByPriceLow,
+      RecommendedDeckSort.priceHigh: context.l10n.sortByPriceHigh,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) {
+                setState(() {});
+                _backToTop();
+              },
+              decoration: InputDecoration(
+                hintText: context.l10n.recommendedDeckSearchHint,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: context.l10n.clear,
+                        onPressed: () {
+                          setState(_searchController.clear);
+                          _backToTop();
+                        },
+                      ),
+                isDense: true,
+                filled: true,
+                fillColor: AppColors.surfaceHigh,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+          PopupMenuButton<RecommendedDeckSort>(
+            // 不是預設排序時換顏色，提醒目前的順序不是 Tier
+            icon: Icon(Icons.sort, color: _sort == RecommendedDeckSort.tier ? null : Colors.amber),
+            tooltip: context.l10n.sortTooltip,
+            initialValue: _sort,
+            onSelected: (sort) {
+              setState(() => _sort = sort);
+              _backToTop();
+            },
+            itemBuilder: (_) => [
+              for (final MapEntry(key: sort, value: label) in sortLabels.entries)
+                CheckedPopupMenuItem(value: sort, checked: sort == _sort, child: Text(label)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _onPullRefresh() async {
     setState(() => _pullRefreshing = true);
     try {
@@ -320,7 +395,10 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     // 不用另外開一支查詢——decks 頁面本來就會被逛過、資料通常已經在了。
     final myDecks = ref.watch(deckViewModelProvider).myDecks;
     final mySeriesIds = _mySeriesIds(myDecks);
-    final filteredDecks = _applyFilters(state.decks, mySeriesIds);
+    final filteredDecks = sortRecommendedDecks(
+      searchRecommendedDecks(_applyFilters(state.decks, mySeriesIds), _searchController.text),
+      _sort,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -357,6 +435,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
           // 已經有牌組時重新整理（下拉或背景更新快取）不會整頁轉圈，頂端顯示細進度條。
           if (state.isLoading && state.decks.isNotEmpty && !_pullRefreshing)
             const LinearProgressIndicator(key: Key('recommendedDecksLoadingBar'), minHeight: 2),
+          if (state.decks.isNotEmpty) _buildSearchBar(context),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _onPullRefresh,
@@ -408,6 +487,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
                           : isWideWebLayout(context, ref)
                               ? GridView.builder(
                                   key: const Key('recommendedDecksWideGrid'),
+                                  controller: _scrollController,
                                   padding: const EdgeInsets.all(16),
                                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: wideWebDeckColumnCount(MediaQuery.sizeOf(context).width),
@@ -418,6 +498,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
                                   itemBuilder: (context, index) => _buildDeckCard(context, filteredDecks[index], wide: true),
                                 )
                               : ListView.builder(
+                                  controller: _scrollController,
                                   padding: const EdgeInsets.all(16),
                                   itemCount: filteredDecks.length,
                                   itemBuilder: (context, index) => _buildDeckCard(context, filteredDecks[index], wide: false),
