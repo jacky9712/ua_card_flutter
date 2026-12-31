@@ -122,4 +122,46 @@ void main() {
       expect(matchStatsByOpponent([{'player_id': 'me', 'result': 'win'}], null), isEmpty);
     });
   });
+
+  group('對手牌組與先後攻', () {
+    final records = <Map<String, dynamic>>[
+      {'player_id': 'me', 'deck_name_snapshot': 'A', 'opponent_deck_name': 'X', 'went_first': true, 'result': 'win'},
+      {'player_id': 'me', 'deck_name_snapshot': ' A ', 'opponent_deck_name': ' X ', 'went_first': false, 'result': 'loss'},
+      {'player_id': 'me', 'deck_name_snapshot': 'B', 'opponent_deck_name': 'X', 'result': 'win'},
+      {'player_id': 'me', 'deck_name_snapshot': 'A', 'opponent_deck_name': '', 'result': 'draw'},
+      // 對方記的：他用 X 先攻贏了我的 A → 我後攻、對上 X、敗
+      {
+        'player_id': 'other', 'opponent_id': 'me',
+        'deck_name_snapshot': 'X', 'opponent_deck_name': 'A', 'went_first': true, 'result': 'win',
+      },
+    ];
+
+    test('別人記我的紀錄，雙方牌組與先後攻都要對調', () {
+      expect(myDeckFromMyPerspective(records.last, 'me'), 'A');
+      expect(opponentDeckFromMyPerspective(records.last, 'me'), 'X');
+      expect(wentFirstFromMyPerspective(records.last, 'me'), isFalse);
+      expect(wentFirstFromMyPerspective(records.first, 'me'), isTrue);
+      expect(wentFirstFromMyPerspective(records[2], 'me'), isNull);
+    });
+
+    test('依對手牌組統計：兩邊紀錄合併，沒填的歸同一組', () {
+      final groups = matchStatsByOpponentDeck(records, 'me');
+      expect(groups.map((g) => g.label).toList(), ['X', null]);
+      expect([groups[0].stats.win, groups[0].stats.loss, groups[0].stats.draw], [2, 2, 0]);
+      expect(matchStatsByOpponentDeck(records, null), isEmpty);
+    });
+
+    test('單一牌組的對戰表只算那副牌組', () {
+      final x = matchStatsByOpponentDeck(recordsOfMyDeck(records, 'me', 'A'), 'me').first;
+      expect(x.label, 'X');
+      expect([x.stats.win, x.stats.loss, x.stats.draw], [1, 1, 0]);
+    });
+
+    test('先後攻戰績不計入沒填的紀錄', () {
+      final first = matchStatsByTurnOrder(records, 'me', wentFirst: true);
+      final second = matchStatsByTurnOrder(records, 'me', wentFirst: false);
+      expect([first.win, first.loss, first.draw], [1, 0, 0]);
+      expect([second.win, second.loss, second.draw], [0, 2, 0]);
+    });
+  });
 }

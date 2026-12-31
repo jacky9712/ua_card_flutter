@@ -504,6 +504,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unspecifiedDeck => '未指定';
 
   @override
+  String get opponentDeckOptional => '對手的牌組（選填）';
+
+  @override
+  String get opponentDeckHint => '選擇或輸入對手的牌組';
+
+  @override
+  String get opponentDeckSearchHint => '搜尋或直接輸入牌組名稱';
+
+  @override
+  String useTypedDeckName(String name) {
+    return '使用「$name」';
+  }
+
+  @override
+  String get turnOrderOptional => '先攻／後攻（選填）';
+
+  @override
+  String get goingFirst => '先攻';
+
+  @override
+  String get goingSecond => '後攻';
+
+  @override
+  String get matchTabByOpponentDeck => '依對手牌組';
+
+  @override
+  String get opponentDeck => '對手牌組';
+
+  @override
+  String get turnOrder => '先後攻';
+
+  @override
+  String deckMatchupsTitle(String name) {
+    return '「$name」對上各牌組';
+  }
+
+  @override
+  String get clear => '清除';
+
+  @override
   String matchWinLossDraw(int win, int loss, int draw) {
     return '$win勝 $loss敗 $draw和';
   }

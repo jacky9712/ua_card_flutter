@@ -17,6 +17,26 @@ String resultFromMyPerspective(Map<String, dynamic> record, String? myUserId) {
   }
 }
 
+/// 這場對戰中「我」用的牌組，沒填時回傳 null。
+String? myDeckFromMyPerspective(Map<String, dynamic> record, String? myUserId) =>
+    _deckName(record, ofRecorder: myUserId == null || record['player_id'] == myUserId);
+
+/// 這場對戰中「對手」用的牌組，沒填時回傳 null。別人記我的那筆，記錄者的牌組就是我的對手牌組。
+String? opponentDeckFromMyPerspective(Map<String, dynamic> record, String? myUserId) =>
+    _deckName(record, ofRecorder: myUserId != null && record['player_id'] != myUserId);
+
+String? _deckName(Map<String, dynamic> record, {required bool ofRecorder}) {
+  final name = ((record[ofRecorder ? 'deck_name_snapshot' : 'opponent_deck_name'] as String?) ?? '').trim();
+  return name.isEmpty ? null : name;
+}
+
+/// 這場我是不是先攻。went_first 是從記錄者的角度存的，別人記我的那筆要反過來；沒填時回傳 null。
+bool? wentFirstFromMyPerspective(Map<String, dynamic> record, String? myUserId) {
+  final wentFirst = record['went_first'] as bool?;
+  if (wentFirst == null || myUserId == null || record['player_id'] == myUserId) return wentFirst;
+  return !wentFirst;
+}
+
 class MatchStats {
   final int win;
   final int loss;
@@ -58,13 +78,38 @@ List<MatchStatsGroup> matchStatsByDeck(List<Map<String, dynamic>> records, Strin
   final groups = <String, _GroupBuilder>{};
   for (final record in records) {
     if (record['player_id'] != myUserId) continue;
-    final deckName = ((record['deck_name_snapshot'] as String?) ?? '').trim();
+    final deckName = _myDeckKey(record);
     groups
         .putIfAbsent(deckName, () => _GroupBuilder(groups.length))
         .add(resultFromMyPerspective(record, myUserId), label: deckName.isEmpty ? null : deckName);
   }
   return _toSortedGroups(groups);
 }
+
+String _myDeckKey(Map<String, dynamic> record) => ((record['deck_name_snapshot'] as String?) ?? '').trim();
+
+/// 我用某副牌組打的紀錄，[deckKey] 對應 [matchStatsByDeck] 的 key。
+List<Map<String, dynamic>> recordsOfMyDeck(List<Map<String, dynamic>> records, String? myUserId, String deckKey) => [
+      for (final record in records)
+        if (myUserId != null && record['player_id'] == myUserId && _myDeckKey(record) == deckKey) record,
+    ];
+
+/// 依對手牌組統計：兩邊的紀錄都算。沒填對手牌組的歸同一組（label 為 null）。
+List<MatchStatsGroup> matchStatsByOpponentDeck(List<Map<String, dynamic>> records, String? myUserId) {
+  if (myUserId == null) return const [];
+  final groups = <String, _GroupBuilder>{};
+  for (final record in records) {
+    final deckName = opponentDeckFromMyPerspective(record, myUserId);
+    groups
+        .putIfAbsent(deckName ?? '', () => _GroupBuilder(groups.length))
+        .add(resultFromMyPerspective(record, myUserId), label: deckName);
+  }
+  return _toSortedGroups(groups);
+}
+
+/// 先攻（或後攻）時的戰績，沒填先後攻的紀錄不計入。
+MatchStats matchStatsByTurnOrder(List<Map<String, dynamic>> records, String? myUserId, {required bool wentFirst}) =>
+    matchStatsOf(records.where((r) => wentFirstFromMyPerspective(r, myUserId) == wentFirst), myUserId);
 
 /// 依對手統計：兩邊的紀錄都算。有帳號的對手以 user id 合併，自行輸入名字的以名字合併；
 /// key 加前綴避免帳號 id 跟文字名字撞在一起。

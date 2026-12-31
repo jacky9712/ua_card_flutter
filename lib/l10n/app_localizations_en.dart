@@ -513,6 +513,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unspecifiedDeck => 'Unspecified';
 
   @override
+  String get opponentDeckOptional => 'Opponent\'s deck (optional)';
+
+  @override
+  String get opponentDeckHint => 'Choose or type the opponent\'s deck';
+
+  @override
+  String get opponentDeckSearchHint => 'Search or type a deck name';
+
+  @override
+  String useTypedDeckName(String name) {
+    return 'Use \"$name\"';
+  }
+
+  @override
+  String get turnOrderOptional => 'Turn order (optional)';
+
+  @override
+  String get goingFirst => 'First';
+
+  @override
+  String get goingSecond => 'Second';
+
+  @override
+  String get matchTabByOpponentDeck => 'By opp. deck';
+
+  @override
+  String get opponentDeck => 'Opponent\'s deck';
+
+  @override
+  String get turnOrder => 'Turn order';
+
+  @override
+  String deckMatchupsTitle(String name) {
+    return '$name: matchups';
+  }
+
+  @override
+  String get clear => 'Clear';
+
+  @override
   String matchWinLossDraw(int win, int loss, int draw) {
     return '${win}W ${loss}L ${draw}D';
   }

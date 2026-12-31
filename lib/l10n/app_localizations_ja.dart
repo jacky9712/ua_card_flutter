@@ -506,6 +506,46 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unspecifiedDeck => '未指定';
 
   @override
+  String get opponentDeckOptional => '相手のデッキ（任意）';
+
+  @override
+  String get opponentDeckHint => '相手のデッキを選択または入力';
+
+  @override
+  String get opponentDeckSearchHint => 'デッキ名を検索・入力';
+
+  @override
+  String useTypedDeckName(String name) {
+    return '「$name」を使用';
+  }
+
+  @override
+  String get turnOrderOptional => '先攻／後攻（任意）';
+
+  @override
+  String get goingFirst => '先攻';
+
+  @override
+  String get goingSecond => '後攻';
+
+  @override
+  String get matchTabByOpponentDeck => '相手デッキ別';
+
+  @override
+  String get opponentDeck => '相手デッキ';
+
+  @override
+  String get turnOrder => '先攻・後攻';
+
+  @override
+  String deckMatchupsTitle(String name) {
+    return '「$name」の対デッキ成績';
+  }
+
+  @override
+  String get clear => 'クリア';
+
+  @override
   String matchWinLossDraw(int win, int loss, int draw) {
     return '$win勝 $loss敗 $draw分';
   }

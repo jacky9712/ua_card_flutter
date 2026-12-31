@@ -31,6 +31,14 @@ class MatchRecordState {
 
   List<MatchStatsGroup> get statsByDeck => matchStatsByDeck(records, myUserId);
   List<MatchStatsGroup> get statsByOpponent => matchStatsByOpponent(records, myUserId);
+  List<MatchStatsGroup> get statsByOpponentDeck => matchStatsByOpponentDeck(records, myUserId);
+
+  /// 我的某副牌組（[deckKey] 是 [statsByDeck] 的 key）對上各種對手牌組的戰績。
+  List<MatchStatsGroup> matchupsOfDeck(String deckKey) =>
+      matchStatsByOpponentDeck(recordsOfMyDeck(records, myUserId, deckKey), myUserId);
+
+  MatchStats get statsGoingFirst => matchStatsByTurnOrder(records, myUserId, wentFirst: true);
+  MatchStats get statsGoingSecond => matchStatsByTurnOrder(records, myUserId, wentFirst: false);
 }
 
 class MatchRecordViewModel extends Notifier<MatchRecordState> {
@@ -64,6 +72,8 @@ class MatchRecordViewModel extends Notifier<MatchRecordState> {
     int? playerDeckId,
     String? deckNameSnapshot,
     String? deckTier,
+    String? opponentDeckName,
+    bool? wentFirst,
     required String result,
     String? note,
     int? meetupPostId,
@@ -77,6 +87,8 @@ class MatchRecordViewModel extends Notifier<MatchRecordState> {
         playerDeckId: playerDeckId,
         deckNameSnapshot: deckNameSnapshot,
         deckTier: deckTier,
+        opponentDeckName: opponentDeckName,
+        wentFirst: wentFirst,
         result: result,
         note: note,
         meetupPostId: meetupPostId,

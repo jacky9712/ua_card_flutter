@@ -13,6 +13,8 @@ abstract class MatchRecordRepository {
     int? playerDeckId,
     String? deckNameSnapshot,
     String? deckTier,
+    String? opponentDeckName,
+    bool? wentFirst, // 從記錄者角度：true 先攻、false 後攻、null 沒填
     required String result, // 'win' | 'loss' | 'draw'
     String? note,
     int? meetupPostId,
@@ -46,6 +48,8 @@ class SupabaseMatchRecordRepository implements MatchRecordRepository {
     int? playerDeckId,
     String? deckNameSnapshot,
     String? deckTier,
+    String? opponentDeckName,
+    bool? wentFirst,
     required String result,
     String? note,
     int? meetupPostId,
@@ -65,6 +69,9 @@ class SupabaseMatchRecordRepository implements MatchRecordRepository {
       'player_deck_id': (playerDeckId != null && playerDeckId > 0) ? playerDeckId : null,
       'deck_name_snapshot': deckNameSnapshot,
       'deck_tier': deckTier,
+      // 沒填就不送：資料庫還沒跑過新增這兩欄的 migration 時，一般的紀錄仍然存得進去。
+      'opponent_deck_name': ?opponentDeckName,
+      'went_first': ?wentFirst,
       'result': result,
       'note': note,
       'meetup_post_id': meetupPostId,
