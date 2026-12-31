@@ -215,7 +215,7 @@ void main() {
     });
 
     List<String> shown(WidgetTester tester) =>
-        tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.title! as Text).data!).toList();
+        tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.title! as Text).textSpan!.toPlainText(includePlaceholders: false)).toList();
 
     Future<void> open(WidgetTester tester) async {
       await tester.pumpWidget(wrap(makeContainer()));
@@ -266,5 +266,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(shown(tester).first, '牌組40');
     });
+  });
+
+  testWidgets('顯示 NEW／↑／↓、變動前後的 Tier 與資料日期', (tester) async {
+    repo.result = [
+      {'id': 1, 'name': 'エミリア', 'tier': 'Tier1', 'tier_change': 'up', 'previous_tier': 'Tier2.5', 'tier_as_of': '2026-12-07'},
+      {'id': 2, 'name': 'シンボリルドルフ', 'tier': 'Tier1.5', 'tier_change': 'new', 'tier_as_of': '2026-12-07'},
+      {'id': 3, 'name': '迷宮攻略', 'tier': 'Tier1.5', 'tier_change': 'down', 'previous_tier': 'Tier1', 'tier_as_of': '2026-12-07'},
+      {'id': 4, 'name': '白哉', 'tier': 'Tier1.5', 'tier_as_of': '2026-12-07'},
+    ];
+    await tester.pumpWidget(wrap(makeContainer()));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('↑'), findsOneWidget);
+    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('↓'), findsOneWidget);
+    expect(find.textContaining('Tier2.5 → Tier1'), findsOneWidget);
+    expect(find.textContaining('Tier1 → Tier1.5'), findsOneWidget);
+    expect(find.text('Tier 資料：2026/12/07'), findsOneWidget);
+  });
+
+  testWidgets('資料庫還沒有升降欄位時照常顯示，不出現標示與日期', (tester) async {
+    await tester.pumpWidget(wrap(makeContainer()));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Tier 1 紅'), findsOneWidget);
+    expect(find.text('NEW'), findsNothing);
+    expect(find.textContaining('Tier 資料'), findsNothing);
   });
 }

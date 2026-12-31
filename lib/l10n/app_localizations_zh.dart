@@ -759,6 +759,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortByPriceHigh => '價格高到低';
 
   @override
+  String tierDataAsOf(String date) {
+    return 'Tier 資料：$date';
+  }
+
+  @override
+  String get tierChangeNew => '新進榜';
+
+  @override
+  String get tierChangeUp => 'Tier 上升';
+
+  @override
+  String get tierChangeDown => 'Tier 下降';
+
+  @override
   String get noDecksMatchFilter => '沒有符合篩選條件的牌組';
 
   @override

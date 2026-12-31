@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:intl/intl.dart';
 import '../models/ua_card.dart';
 import '../viewModels/card_library_view_model.dart';
 import '../viewModels/deck_view_model.dart';
@@ -10,6 +11,7 @@ import 'deck_builder_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
 import '../utils/recommended_deck_query.dart';
+import '../utils/recommended_deck_tier_change.dart';
 import '../utils/wide_web_layout.dart';
 import '../widgets/wide_web_content.dart';
 
@@ -395,6 +397,7 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     // 不用另外開一支查詢——decks 頁面本來就會被逛過、資料通常已經在了。
     final myDecks = ref.watch(deckViewModelProvider).myDecks;
     final mySeriesIds = _mySeriesIds(myDecks);
+    final tierDate = latestTierDate(state.decks);
     final filteredDecks = sortRecommendedDecks(
       searchRecommendedDecks(_applyFilters(state.decks, mySeriesIds), _searchController.text),
       _sort,
@@ -436,6 +439,17 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
           if (state.isLoading && state.decks.isNotEmpty && !_pullRefreshing)
             const LinearProgressIndicator(key: Key('recommendedDecksLoadingBar'), minHeight: 2),
           if (state.decks.isNotEmpty) _buildSearchBar(context),
+          if (tierDate != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  context.l10n.tierDataAsOf(DateFormat('yyyy/MM/dd').format(tierDate)),
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
+            ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _onPullRefresh,
@@ -510,6 +524,24 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     );
   }
 
+  Widget _buildTierChangeBadge(BuildContext context, TierChange change) {
+    // 顏色跟價格漲跌榜一致：上升紅、下降綠
+    final (label, semantics, color) = switch (change) {
+      TierChange.newDeck => ('NEW', context.l10n.tierChangeNew, AppColors.amber),
+      TierChange.up => ('↑', context.l10n.tierChangeUp, AppColors.priceUp),
+      TierChange.down => ('↓', context.l10n.tierChangeDown, AppColors.priceDown),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
+      child: Text(
+        label,
+        semanticsLabel: semantics,
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900),
+      ),
+    );
+  }
+
   Widget _buildDeckCard(BuildContext context, Map<String, dynamic> deck, {required bool wide}) {
     final String tier = (deck['tier'] ?? '').toString();
     // 圓形徽章空間有限，"Tier1.5" 這種字串只取數字部分顯示
@@ -520,6 +552,8 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
     final int totalPrice = deck['total_price'] ?? 0;
     final int deckId = deck['id'];
     final bool opening = _openingDeckId == deckId;
+    final tierChange = tierChangeOf(deck);
+    final tierLabel = tierLabelOf(deck);
     final String? coverImageUrl = deck['cover_image_url'];
 
     return Card(
@@ -580,15 +614,25 @@ class _RecommendedDecksScreenState extends ConsumerState<RecommendedDecksScreen>
             ],
           ),
         ),
-        title: Text(
-          deck['name'] ?? context.l10n.unnamedDeck,
+        title: Text.rich(
+          TextSpan(
+            children: [
+              // 標示放在名稱前面：寬版只有一行，名稱太長被截斷時標示還看得到
+              if (tierChange != null)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(padding: const EdgeInsets.only(right: 6), child: _buildTierChangeBadge(context, tierChange)),
+                ),
+              TextSpan(text: deck['name'] ?? context.l10n.unnamedDeck),
+            ],
+          ),
           style: const TextStyle(fontWeight: FontWeight.bold),
           maxLines: wide ? 1 : null,
           overflow: wide ? TextOverflow.ellipsis : null,
         ),
         subtitle: Text(
           '$seriesName'
-          '${tier.isNotEmpty ? ' · $tier' : ''}'
+          '${tierLabel.isNotEmpty ? ' · $tierLabel' : ''}'
           '${winRate != null ? ' · ${context.l10n.winRateValue('$winRate')}' : ''}',
           style: const TextStyle(fontSize: 12),
           maxLines: wide ? 2 : null,
