@@ -3,13 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../viewModels/card_library_view_model.dart';
+import '../viewModels/collection_view_model.dart';
 import '../viewModels/deck_view_model.dart';
+import '../viewModels/owned_cards_view_model.dart';
 import '../models/ua_card.dart';
 import 'card_detail_dialog.dart';
 import 'deck_detail_screen.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
 import '../widgets/deck_health_summary.dart';
+import '../widgets/owned_cards_widgets.dart';
+import '../utils/card_collection.dart';
+import '../utils/owned_cards.dart';
 import '../utils/wide_web_layout.dart';
 
 SliverGridDelegate _cardGridDelegate(int crossAxisCount, double? mainAxisExtent) => SliverGridDelegateWithFixedCrossAxisCount(
@@ -21,7 +26,10 @@ SliverGridDelegate _cardGridDelegate(int crossAxisCount, double? mainAxisExtent)
     );
 
 class DeckBuilderScreen extends ConsumerStatefulWidget {
-  const DeckBuilderScreen({super.key});
+  const DeckBuilderScreen({super.key, this.registerOnly = false});
+
+  /// true：從「我的收藏」進來登記卡片，＋／－ 記的是持有張數，不碰編輯中的牌組。
+  final bool registerOnly;
 
   @override
   ConsumerState<DeckBuilderScreen> createState() => _DeckBuilderScreenState();
@@ -38,6 +46,46 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
   };
 
   late TextEditingController _searchController;
+
+  // 登記模式：卡圖下方的 ＋／－ 改成記錄持有張數。
+  late bool _registering = widget.registerOnly;
+
+  OwnedFilter _ownedFilter = OwnedFilter.all;
+  // 選篩選那一刻持有的卡號。用當下的張數即時篩的話，在「還沒有的」按一下 ＋ 卡片就消失，沒辦法接著記第 2 張。
+  Set<String> _ownedAtFilter = const {};
+  // 「還沒有的」篩完太少、自動往下載過的那批卡；載入失敗時清單不變，就不會一直重試。
+  List<UACard>? _autoLoadedFrom;
+
+  void _selectOwnedFilter(OwnedFilter filter) => setState(() {
+        _ownedFilter = filter;
+        _ownedAtFilter = ref.read(ownedCardsViewModelProvider).quantities.keys.toSet();
+        _autoLoadedFrom = null;
+      });
+
+  List<UACard> _visibleCards(CardLibraryState library, CollectionState? collection) => switch (_ownedFilter) {
+        OwnedFilter.all => library.filteredCards,
+        OwnedFilter.notOwned => [
+            for (final card in library.filteredCards)
+              if (!_ownedAtFilter.contains(card.cardNumber)) card,
+          ],
+        OwnedFilter.owned => filterCollectionCards(
+            [for (final number in _ownedAtFilter) ...?collection?.versions[number]],
+            series: library.selectedSeries,
+            colors: library.selectedColors,
+            query: library.searchQuery,
+          ),
+      };
+
+  /// 一頁 60 張篩掉已有的之後可能不滿一個畫面，捲不動就觸發不了載入下一頁，所以自動補。
+  void _fillNotOwned(CardLibraryState library, int visibleCount) {
+    if (_ownedFilter != OwnedFilter.notOwned || visibleCount >= 40) return;
+    if (!library.hasMore || library.isLoading || library.isLoadingMore) return;
+    if (identical(_autoLoadedFrom, library.allCards)) return;
+    _autoLoadedFrom = library.allCards;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(cardLibraryViewModelProvider.notifier).loadMore();
+    });
+  }
 
   @override
   void initState() {
@@ -81,6 +129,11 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
 
     final libraryState = ref.watch(cardLibraryViewModelProvider);
     final deckState = ref.watch(deckViewModelProvider);
+    final ownedState = ref.watch(ownedCardsViewModelProvider);
+    final bool showingOwned = _ownedFilter == OwnedFilter.owned;
+    final collection = showingOwned ? ref.watch(collectionViewModelProvider) : null;
+    final cards = _visibleCards(libraryState, collection);
+    _fillNotOwned(libraryState, cards.length);
     final bool isWide = isWideWebLayout(context, ref);
     final double windowWidth = MediaQuery.sizeOf(context).width;
     final int gridCount = isWide ? wideWebCardGridCount(windowWidth) : 3;
@@ -92,9 +145,19 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
     return Scaffold(
       // 移除手動背景色，交給 MaterialApp 處理
       appBar: AppBar(
-        title: Text(context.l10n.deckBuilderMode, style: TextStyle(fontWeight: FontWeight.w900, color: textColor, fontSize: 18)),
+        title: Text(_registering ? context.l10n.registerCards : context.l10n.deckBuilderMode, style: TextStyle(fontWeight: FontWeight.w900, color: textColor, fontSize: 18)),
         backgroundColor: appBarColor,
         elevation: 0,
+        actions: [
+          if (!widget.registerOnly)
+            IconButton(
+              key: const Key('registerModeToggle'),
+              icon: Icon(_registering ? Icons.inventory_2 : Icons.inventory_2_outlined),
+              color: _registering ? AppColors.gold : null,
+              tooltip: context.l10n.registerCards,
+              onPressed: () => setState(() => _registering = !_registering),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Container(
@@ -153,7 +216,7 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomSettlement(deckState),
+      bottomNavigationBar: _registering ? _buildRegisterSummary(ownedState) : _buildBottomSettlement(deckState),
       // 🔥 核心修正：始終保持 GridView 結構，不再使用 Center()
       body: libraryState.isLoading && libraryState.allCards.isEmpty
           ? _buildSkeletonGrid(gridCount, gridExtent) // 第一次載入顯示骨架
@@ -163,13 +226,17 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
                 // 頂端一條細進度條讓使用者知道還在載入。
                 if (libraryState.isLoading)
                   const LinearProgressIndicator(key: Key('cardLibraryLoadingBar'), minHeight: 2),
+                // 沒登記過卡片的人組牌時不顯示篩選，登記模式則一直都在
+                if (ownedState.hasData && (_registering || ownedState.quantities.isNotEmpty || _ownedFilter != OwnedFilter.all))
+                  _buildOwnedFilters(),
                 Expanded(
-                  child: libraryState.filteredCards.isEmpty
-                      ? Center(child: Text(context.l10n.noCardsFound))
+                  child: cards.isEmpty
+                      ? _buildNoCards(libraryState, collection)
                       : NotificationListener<ScrollNotification>(
                           // 捲到接近底部（剩 300px 內）就載入下一頁；loadMore() 內部
                           // 自己擋 isLoadingMore/hasMore，這裡不用另外 debounce。
                           onNotification: (notification) {
+                            if (showingOwned) return false; // 已有的卡一次就全部列出來，沒有下一頁
                             if (notification.metrics.pixels >= notification.metrics.maxScrollExtent - 300) {
                               ref.read(cardLibraryViewModelProvider.notifier).loadMore();
                             }
@@ -179,16 +246,16 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
                             padding: const EdgeInsets.all(10),
                             physics: const AlwaysScrollableScrollPhysics(),
                             gridDelegate: _cardGridDelegate(gridCount, gridExtent),
-                            itemCount: libraryState.filteredCards.length,
+                            itemCount: cards.length,
                             itemBuilder: (context, index) {
-                              final card = libraryState.filteredCards[index];
+                              final card = cards[index];
                               final qty = deckState.deckMap[card.id] ?? 0;
-                              return _buildCardItem(card, qty);
+                              return _buildCardItem(card, qty, ownedState);
                             },
                           ),
                         ),
                 ),
-                if (libraryState.isLoadingMore)
+                if (libraryState.isLoadingMore && !showingOwned)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -242,6 +309,85 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
     );
   }
 
+  Widget _buildOwnedFilters() {
+    final l10n = context.l10n;
+    final labels = {
+      OwnedFilter.all: l10n.filterAllCards,
+      OwnedFilter.owned: l10n.filterOwned,
+      OwnedFilter.notOwned: l10n.filterNotOwned,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final e in labels.entries)
+              ChoiceChip(
+                key: Key('ownedFilter_${e.key.name}'),
+                label: Text(e.value),
+                selected: _ownedFilter == e.key,
+                onSelected: (_) => _selectOwnedFilter(e.key),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoCards(CardLibraryState library, CollectionState? collection) {
+    final l10n = context.l10n;
+    if ((collection?.isLoading ?? false) || (_ownedFilter == OwnedFilter.notOwned && library.isLoadingMore)) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final error = collection?.error;
+    final VoidCallback? retry = error != null
+        ? () => ref.read(collectionViewModelProvider.notifier).load()
+        : _ownedFilter == OwnedFilter.notOwned && library.hasMore
+            ? () => ref.read(cardLibraryViewModelProvider.notifier).loadMore()
+            : null;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(error?.localize(l10n) ?? l10n.noCardsFound),
+          if (retry != null) TextButton(onPressed: retry, child: Text(error != null ? l10n.retry : l10n.loadMoreCards)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRegisterSummary(OwnedCardsState ownedState) {
+    final copies = ownedState.quantities.values.fold(0, (sum, n) => sum + n);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ownedState.hasData)
+              Text(
+                context.l10n.collectionTotals(ownedState.quantities.length, copies),
+                key: const Key('registerTotals'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.gold),
+              ),
+            Text(
+              '${context.l10n.registerCardsHint} · ${context.l10n.ownedCountHint}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const OwnedCardsError(),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomSettlement(DeckState deckState) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -280,13 +426,15 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
     );
   }
 
-  Widget _buildCardItem(UACard card, int qty) {
+  Widget _buildCardItem(UACard card, int qty, OwnedCardsState ownedState) {
     final color = AppColors.cardColor(card.color);
+    final owned = ownedState.quantityOf(card.cardNumber);
+    final bool highlighted = (_registering ? owned : qty) > 0;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: qty > 0 ? color : Colors.transparent, width: 2),
+        border: Border.all(color: highlighted ? color : Colors.transparent, width: 2),
       ),
       child: Column(
         children: [
@@ -313,7 +461,21 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
                   ),
                 ),
                 if (qty > 0) Positioned(top: 0, left: 0, child: Container(padding: const EdgeInsets.all(4), color: color, child: Text('x$qty', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)))),
-                
+                if (owned > 0)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Container(
+                      key: Key('ownedBadge_${card.id}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(4)),
+                      child: Text(
+                        context.l10n.ownedCopies(owned),
+                        style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+
                 // 💰 價格顯示
                 if (card.price != null && card.price! > 0)
                   Positioned(
@@ -335,14 +497,36 @@ class _DeckBuilderScreenState extends ConsumerState<DeckBuilderScreen> {
               ],
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              IconButton(icon: const Icon(Icons.remove, size: 20), onPressed: qty > 0 ? () => ref.read(deckViewModelProvider.notifier).updateCardQuantity(card, -1) : null),
-              Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
-              IconButton(icon: const Icon(Icons.add, size: 20), onPressed: qty < 4 ? () => ref.read(deckViewModelProvider.notifier).updateCardQuantity(card, 1) : null),
-            ],
-          )
+          if (_registering)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                IconButton(
+                  key: Key('registerMinus_${card.id}'),
+                  icon: const Icon(Icons.remove, size: 20),
+                  tooltip: context.l10n.ownedDecrease,
+                  onPressed: ownedState.canEdit && owned > 0 ? () => changeOwnedCount(context, ref, card.cardNumber, -1) : null,
+                ),
+                Text(ownedState.hasData ? '$owned' : '-', style: const TextStyle(fontWeight: FontWeight.bold)),
+                IconButton(
+                  key: Key('registerPlus_${card.id}'),
+                  icon: const Icon(Icons.add, size: 20),
+                  tooltip: context.l10n.ownedIncrease,
+                  onPressed: ownedState.canEdit && owned < maxOwnedCopies
+                      ? () => changeOwnedCount(context, ref, card.cardNumber, 1)
+                      : null,
+                ),
+              ],
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                IconButton(icon: const Icon(Icons.remove, size: 20), onPressed: qty > 0 ? () => ref.read(deckViewModelProvider.notifier).updateCardQuantity(card, -1) : null),
+                Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
+                IconButton(icon: const Icon(Icons.add, size: 20), onPressed: qty < 4 ? () => ref.read(deckViewModelProvider.notifier).updateCardQuantity(card, 1) : null),
+              ],
+            ),
         ],
       ),
     );

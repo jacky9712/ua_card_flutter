@@ -38,8 +38,8 @@ class DeckOwnershipLine extends ConsumerWidget {
 }
 
 /// 載入失敗時的說明與重試；正常時不佔空間。
-class _OwnedCardsError extends ConsumerWidget {
-  const _OwnedCardsError();
+class OwnedCardsError extends ConsumerWidget {
+  const OwnedCardsError({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,6 +57,15 @@ class _OwnedCardsError extends ConsumerWidget {
   }
 }
 
+/// ＋／－ 一張。張數在按下的當下才讀，連點很快時才不會用到舊的數字。
+Future<void> changeOwnedCount(BuildContext context, WidgetRef ref, String cardNumber, int delta) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final failed = context.l10n.errSaveOwnedCardsFailed;
+  final quantity = ref.read(ownedCardsViewModelProvider).quantityOf(cardNumber);
+  final saved = await ref.read(ownedCardsViewModelProvider.notifier).setQuantities({cardNumber: quantity + delta});
+  if (!saved) messenger.showSnackBar(SnackBar(content: Text(failed)));
+}
+
 /// 卡片詳情裡的「我有的張數」＋／－。
 class OwnedCardStepper extends ConsumerWidget {
   const OwnedCardStepper({super.key, required this.cardNumber});
@@ -68,12 +77,7 @@ class OwnedCardStepper extends ConsumerWidget {
     final state = ref.watch(ownedCardsViewModelProvider);
     final quantity = state.quantityOf(cardNumber);
 
-    Future<void> change(int delta) async {
-      final messenger = ScaffoldMessenger.of(context);
-      final failed = context.l10n.errSaveOwnedCardsFailed;
-      final saved = await ref.read(ownedCardsViewModelProvider.notifier).setQuantities({cardNumber: quantity + delta});
-      if (!saved) messenger.showSnackBar(SnackBar(content: Text(failed)));
-    }
+    Future<void> change(int delta) => changeOwnedCount(context, ref, cardNumber, delta);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +116,7 @@ class OwnedCardStepper extends ConsumerWidget {
             ),
           ],
         ),
-        const _OwnedCardsError(),
+        const OwnedCardsError(),
       ],
     );
   }
@@ -192,7 +196,7 @@ class DeckOwnershipPanel extends ConsumerWidget {
               ],
             ),
           ],
-          const _OwnedCardsError(),
+          const OwnedCardsError(),
         ],
       ),
     );

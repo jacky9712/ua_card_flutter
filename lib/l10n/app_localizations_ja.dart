@@ -814,6 +814,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errSaveOwnedCardsFailed => '所持枚数を保存できませんでした';
 
   @override
+  String get collectionTitle => 'マイコレクション';
+
+  @override
+  String get collectionSubtitle => '所持カードの登録と合計金額';
+
+  @override
+  String get registerCards => 'カードを登録';
+
+  @override
+  String get registerCardsHint => '＋／－で所持枚数を記録';
+
+  @override
+  String collectionTotals(int kinds, int copies) {
+    return '$kinds種 · $copies枚';
+  }
+
+  @override
+  String collectionPrice(String price) {
+    return '約 $price';
+  }
+
+  @override
+  String get collectionPriceHint => 'カード番号ごとに最安の版で計算';
+
+  @override
+  String get collectionEmpty => 'まだカードが登録されていません';
+
+  @override
+  String ownedCopies(int count) {
+    return '所持 $count';
+  }
+
+  @override
+  String get filterAllCards => 'すべて';
+
+  @override
+  String get filterOwned => '所持';
+
+  @override
+  String get filterNotOwned => '未所持';
+
+  @override
+  String removedFromCollection(String name) {
+    return '$name を削除しました';
+  }
+
+  @override
+  String get loadMoreCards => 'さらに探す';
+
+  @override
   String tierDataAsOf(String date) {
     return 'Tier表：$date 時点';
   }

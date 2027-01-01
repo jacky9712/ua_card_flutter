@@ -17,6 +17,7 @@ import 'price_history_repository.dart';
 import 'price_mover_repository.dart';
 import 'owned_card_repository.dart';
 import 'owned_card_store.dart';
+import 'collection_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => SupabaseAuthRepository());
 final cardRepositoryProvider = Provider<CardRepository>((ref) => SupabaseCardRepository());
@@ -35,4 +36,5 @@ final deckShareCodeRepositoryProvider = Provider<DeckShareCodeRepository>((ref) 
 final priceHistoryRepositoryProvider = Provider<PriceHistoryRepository>((ref) => SupabasePriceHistoryRepository());
 final priceMoverRepositoryProvider = Provider<PriceMoverRepository>((ref) => SupabasePriceMoverRepository());
 final ownedCardRepositoryProvider = Provider<OwnedCardRepository>((ref) => SupabaseOwnedCardRepository());
+final collectionRepositoryProvider = Provider<CollectionRepository>((ref) => SupabaseCollectionRepository());
 final ownedCardStoreProvider = Provider<OwnedCardStore>((ref) => SharedPrefsOwnedCardStore());
